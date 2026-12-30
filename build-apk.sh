@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Compila y firma CamaraFull 2.1.3 (APK Android 7+ y APK compatibilidad Android 6).
 set -euo pipefail
 cd "$(dirname "$0")/camarafull-android"
 export JAVA_HOME="${JAVA_HOME:-/home/user/jdk17}"
@@ -9,6 +10,7 @@ KS="${KEYSTORE_PATH:-yilocal-release.jks}"
 KS_PASS="${KEYSTORE_PASSWORD:-yilocal2026}"
 KEY_ALIAS="${KEY_ALIAS:-yilocal}"
 KEY_PASS="${KEY_PASSWORD:-yilocal2026}"
+OUT_DIR="${OUT_DIR:-../apk}"
 
 if [ ! -f "$KS" ]; then
   echo "Falta la keystore $KS (usa KEYSTORE_PATH=/ruta/a/keystore.jks)" >&2
@@ -20,7 +22,7 @@ sign_release() {
   local tmp="build-dist/_tmp-unsigned.apk"
   local aligned="build-dist/_tmp-aligned.apk"
   cp "$src" "$tmp"
-  # Remove AGP's unsigned META-INF metadata so the v1 JAR signature is clean.
+  # Elimina metadatos META-INF de AGP para que la firma v1 quede limpia.
   zip -q -d "$tmp" 'META-INF/*' >/dev/null 2>&1 || true
   "$BT/zipalign" -f 4 "$tmp" "$aligned"
   "$BT/apksigner" sign \
@@ -32,19 +34,26 @@ sign_release() {
   rm -f "$tmp" "$aligned"
 }
 
-mkdir -p build-dist
+release_apk() {
+  local a="app/build/outputs/apk/release/app-release.apk"
+  local b="app/build/outputs/apk/release/app-release-unsigned.apk"
+  if [ -f "$a" ]; then echo "$a"; else echo "$b"; fi
+}
 
-# Main APK: Android 7+ (minSdk 24, target 30)
+mkdir -p build-dist "$OUT_DIR"
+
+# Pruebas unitarias + APK principal Android 7+ (minSdk 24, targetSdk 30)
 "$GRADLE" --no-daemon testDebugUnitTest assembleRelease
-sign_release app/build/outputs/apk/release/app-release.apk build-dist/CamaraFull-2.0.0.apk
+sign_release "$(release_apk)" "$OUT_DIR/CamaraFull-2.1.3.apk"
 
-# Compatibility APK: minSdk 23 for a Huawei P10 reporting API 23 / Android 6
+# APK compatibilidad Android 6+ (minSdk 23)
 "$GRADLE" --no-daemon -PcompatApi23=true assembleRelease
-sign_release app/build/outputs/apk/release/app-release.apk build-dist/CamaraFull-2.0.0-compat-api23.apk
+sign_release "$(release_apk)" "$OUT_DIR/CamaraFull-2.1.3-android6-api23.apk"
 
-# Restore main build outputs for later debug/test runs
+# Restaura la salida principal para pruebas posteriores
 "$GRADLE" --no-daemon assembleRelease >/dev/null
 
-cp build-dist/CamaraFull-2.0.0.apk ../CamaraFull-2.0.0.apk
-cp build-dist/CamaraFull-2.0.0-compat-api23.apk ../CamaraFull-2.0.0-compat-api23.apk
-echo "APKs listos: ../CamaraFull-2.0.0.apk y ../CamaraFull-2.0.0-compat-api23.apk"
+cp "$OUT_DIR/CamaraFull-2.1.3.apk" build-dist/
+cp "$OUT_DIR/CamaraFull-2.1.3-android6-api23.apk" build-dist/
+echo "APKs listos en $OUT_DIR:"
+ls -lh "$OUT_DIR"/CamaraFull-2.1.3*.apk

@@ -1,8 +1,11 @@
 # Corrección: vídeo siempre activo en la app local y API bajo demanda separada
 
-Estado: **corrección preparada, compilada y probada sobre la base 2.0.0** (`fuente-2.0.0-referencia`).
-Pendiente de aplicar a la fuente **2.1.x** y compilar la versión 2.1.3 cuando el código fuente 2.1.x
-esté disponible. No se ha reconstruido el APK 2.1.2 por ingeniería inversa.
+Estado: **corrección aplicada, compilada y publicada como versión 2.1.3** sobre la base 2.0.0
+(`camarafull-android/`), con `versionCode 223` y firmas v1 + v2. El código fuente de la 2.1.x no
+estaba disponible (la app 2.1.2 se recibió solo como APK), así que la 2.1.3 se compiló sobre la
+fuente 2.0.0 disponible más este parche. No se ha reconstruido el APK 2.1.2 por ingeniería inversa
+ni se ha usado la 2.0.0 sin corregir. El APK 2.1.2 original sigue en la release v2.1.2 solo como
+referencia.
 
 ---
 
@@ -116,7 +119,7 @@ Reglas resultantes:
 | `app/src/test/java/com/mym/control/ProtocolTest.kt` | Nuevo test `idrFrameOnAnyChannelIsRecognizedAsKeyframe`. |
 
 Parche unificado: `docs/parche-video-siempre-activo-2.0.0.patch`
-(se aplica desde la raíz de `fuente-2.0.0-referencia/` con `git apply` o `patch -p1`).
+(se aplica desde la raíz de `camarafull-android/` con `git apply` o `patch -p1`).
 Copia de los archivos ya modificados: `docs/parche/archivos-modificados/`.
 
 ## 5. Validación realizada
@@ -150,11 +153,16 @@ tener ya parte del vigilante de keyframe. Al recibir la fuente 2.1.x:
 4. Mantener `acquireVideoForApi`/`releaseVideoForApi` en `LocalApiServer` (snapshot y stream.mjpg).
 5. Añadir/ajustar la petición de keyframe si no existe: reenviar `0x2345` con `useCount`
    incrementado cuando el decodificador no tenga imagen; añadir el respaldo NAL de `TnpCore.kt`.
-6. Cambiar `versionCode`/`versionName` a 2.1.3 (por ejemplo `versionCode 223`,
+6. Cambiar `versionCode`/`versionName` a 2.1.3 (`versionCode 223`,
    `versionName 2.1.3` / `2.1.3-android6`), compilar con `build-apk.sh` y firmar.
+
+En esta entrega ya se aplicó el paso 6 sobre la base 2.0.0: la versión publicada es **2.1.3**,
+con `versionCode 223` y los dos APK firmados (principal minSdk 24 y compatibilidad minSdk 23).
 
 ## 7. Nota sobre la firma
 
-La keystore original (`yilocal-release.jks`) no está en el repositorio ni en el entorno. Si no se
-recupera, la 2.1.3 se firmará con una keystore nueva y habrá que desinstalar la versión anterior
-antes de instalarla (se pierde la licencia y los ajustes guardados).
+La keystore original (`yilocal-release.jks`) no está en el repositorio ni en el entorno. La 2.1.3
+se ha firmado con una keystore nueva (certificado `CN=CamaraFull, O=MyM, C=US`, SHA-256
+`F0:D5:07:A4:63:25:F4:31:12:81:F9:9D:28:D3:BA:CF:A5:C3:E7:32:FD:BD:47:43:89:A6:B1:9A:0B:FA:F2:C5`),
+por lo que hay que desinstalar la versión anterior antes de instalarla (se pierden la licencia y
+los ajustes guardados). La keystore no se publica en el repositorio por seguridad.

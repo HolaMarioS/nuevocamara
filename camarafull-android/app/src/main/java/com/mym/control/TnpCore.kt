@@ -190,7 +190,11 @@ object Tnp {
         val day = body[16].toInt() and 0xFF
         val millis = getU32signed(body, 20)
         var data = body.copyOfRange(24, body.size)
-        val keyframe = channel == 2 || channel == 4 || ((channel == 6 || channel == 7) && (flags and 1) == 1)
+        // Keyframe por canal/flag oficial + respaldo: si el NAL es un IDR/IRAP real
+        // (algunas cámaras entregan el I-frame por un canal distinto sin marcar flags).
+        val keyframe = channel == 2 || channel == 4 ||
+            ((channel == 6 || channel == 7) && (flags and 1) == 1) ||
+            nalLooksLikeKeyframe(data, codec)
         // AP/factory mode disables media encryption; stock station mode AES-encrypts I-frame bytes 4..35.
         if (keyframe && key.length == 15 && data.size >= 36 && decryptMedia) {
             try {
@@ -218,6 +222,38 @@ object Tnp {
             useCount = useCount,
             day = day
         )
+    }
+
+    /** Comprueba en el primer NAL (Annex B) si es un IDR H.264 (tipo 5) o IRAP H.265 (16..21). */
+    private fun nalLooksLikeKeyframe(data: ByteArray, codec: Int): Boolean {
+        var i = 0
+        while (i + 3 < data.size) {
+            val b0 = data[i].toInt() and 0xFF
+            val b1 = data[i + 1].toInt() and 0xFF
+            val b2 = data[i + 2].toInt() and 0xFF
+            if (b0 == 0 && b1 == 0 && b2 == 1) {
+                val off = i + 3
+                if (off >= data.size) return false
+                val h = data[off].toInt() and 0xFF
+                return if (codec == Tnp.CODEC_H265) {
+                    ((h ushr 1) and 0x3F) in 16..21
+                } else {
+                    (h and 0x1F) == 5
+                }
+            }
+            if (b0 == 0 && b1 == 0 && b2 == 0 && i + 4 < data.size && (data[i + 3].toInt() and 0xFF) == 1) {
+                val off = i + 4
+                if (off >= data.size) return false
+                val h = data[off].toInt() and 0xFF
+                return if (codec == Tnp.CODEC_H265) {
+                    ((h ushr 1) and 0x3F) in 16..21
+                } else {
+                    (h and 0x1F) == 5
+                }
+            }
+            i++
+        }
+        return false
     }
 
     private fun looksLikeNal(data: ByteArray, off: Int): Boolean {

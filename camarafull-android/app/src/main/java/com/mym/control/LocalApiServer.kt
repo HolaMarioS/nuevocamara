@@ -141,7 +141,7 @@ class LocalApiServer(
                     respondJson(output, 405, "{\"ok\":false,\"error\":\"Método no permitido\"}")
                     return
                 }
-                val json = "{\"ok\":true,\"service\":\"mym-camarafull-api\",\"version\":\"2.0.0\"," +
+                val json = "{\"ok\":true,\"service\":\"mym-camarafull-api\",\"version\":\"2.1.3\"," +
                     "\"connected\":${handler.isConnected()}," +
                     "\"apiKeyRequired\":true," +
                     "\"endpoints\":[\"GET /api/v1/status\",\"GET /api/v1/camera\",\"GET /api/v1/snapshot.jpg\"," +

@@ -157,6 +157,19 @@ object Engine : ApiHandler {
     private val videoTokens = HashSet<String>()
     @Volatile private var videoActive = false
     @Volatile private var videoIdleStopAt = 0L
+    @Volatile private var lastKeyframeRequestAt = 0L
+
+    /**
+     * POLÍTICA DE VÍDEO (separación app local / API):
+     * - App local (esta app): el vídeo debe estar SIEMPRE activo mientras la cámara esté
+     *   conectada. La conexión es directa por WiFi local y no gasta datos móviles; no se
+     *   pausa al cambiar de pestaña ni al pasar la app a segundo plano.
+     * - API (app futura): conserva su activación bajo demanda con acquireVideoForApi /
+     *   releaseVideoForApi. El ahorro de datos (parar el stream cuando no hay cliente API)
+     *   queda reservado a la API y solo se aplicaría con localVideoAlwaysOn = false en una
+     *   futura app que use la cámara únicamente a través de la API.
+     */
+    private val localVideoAlwaysOn = true
 
     fun init(context: Context) {
         if (::app.isInitialized) return
@@ -262,6 +275,10 @@ object Engine : ApiHandler {
 
     fun attachDecoder(decoder: VideoDecoder?) {
         this.decoder = decoder
+        if (decoder != null && videoActive) {
+            // Al conectar un visor nuevo, pedir un keyframe para arrancar la imagen.
+            lastKeyframeRequestAt = 0L
+        }
     }
 
     fun log(message: String) {
@@ -348,14 +365,25 @@ object Engine : ApiHandler {
             windowStart = now
         }
         val tr = transportRef.get()
-        val hasDemand: Boolean
-        synchronized(videoLock) { hasDemand = videoTokens.isNotEmpty() }
-        if (videoActive && !hasDemand && now > videoIdleStopAt && videoIdleStopAt > 0) {
-            Thread({ stopVideoInternal("sin visor ni cliente API") }, "YiVideoStop").apply { isDaemon = true; start() }
+        val apiDemand: Boolean
+        synchronized(videoLock) { apiDemand = videoTokens.isNotEmpty() }
+        val hasDemand = localVideoAlwaysOn || apiDemand
+        // Ahorro de datos SOLO para el modo API (localVideoAlwaysOn = false).
+        if (!localVideoAlwaysOn && videoActive && !apiDemand && now > videoIdleStopAt && videoIdleStopAt > 0) {
+            Thread({ stopVideoInternal("sin cliente API (modo API bajo demanda)") }, "YiVideoStop").apply { isDaemon = true; start() }
         } else if (!videoActive && hasDemand && tr != null && tr.isRunning() && state in listOf(ConnState.CONNECTED, ConnState.STREAMING)) {
-            Thread({ startVideoInternal("visor o API activos") }, "YiVideoStart").apply { isDaemon = true; start() }
+            Thread({ startVideoInternal(if (localVideoAlwaysOn) "app local: vídeo siempre activo" else "cliente API activo") }, "YiVideoStart").apply { isDaemon = true; start() }
         }
         if (videoActive && state == ConnState.STREAMING && tr != null && tr.isRunning()) {
+            // Si llegan fotogramas pero el decodificador no logra imagen, pedir un I-frame (keyframe).
+            val dec = decoder
+            if (dec != null && lastVideoAt > 0 && now - lastVideoAt < 3000 &&
+                (dec.framesDecoded == 0L || now - dec.lastDecodedAt > 4000) &&
+                now - lastKeyframeRequestAt > 3000) {
+                log("Decodificador de vídeo: Sin imagen; reintentando keyframe…")
+                setStep("video", "Vídeo en directo", StepStatus.WARN, "Esperando keyframe; solicitando 0x2345")
+                Thread({ requestKeyframeInternal("decodificador sin imagen") }, "YiKeyframe").apply { isDaemon = true; start() }
+            }
             if (lastVideoAt > 0 && now - lastVideoAt > 7000 && now - lastRetryVideoAt > 6000) {
                 lastRetryVideoAt = now
                 log("Sin vídeo durante 7 s; solicitando de nuevo el stream…")
@@ -367,6 +395,7 @@ object Engine : ApiHandler {
                         frameOrder.reset()
                         decoder?.resetStream()
                         tr.execute(Tnp.CMD_START_VIDEO, Tnp.startVideoPayload(useCount, currentResolution), null, 1500)
+                        lastKeyframeRequestAt = System.currentTimeMillis()
                     } catch (e: Throwable) {
                         log("No se pudo reintentar el vídeo: ${e.message}")
                     }
@@ -507,7 +536,8 @@ object Engine : ApiHandler {
                 setStep("devinfo", "Información del dispositivo", StepStatus.WARN, e.message ?: "Error")
             }
 
-            setState(ConnState.CONNECTED, "Conectada · vídeo bajo demanda")
+            setState(ConnState.CONNECTED,
+                if (localVideoAlwaysOn) "Conectada · vídeo siempre activo" else "Conectada · vídeo bajo demanda")
             currentResolution = preferredResolution
             useCount = 1
             firstFrameAnnounced = false
@@ -515,10 +545,17 @@ object Engine : ApiHandler {
             decoder?.resetStream()
             synchronized(ringLock) { ring.clear() }
             lastVideoAt = 0
+            lastKeyframeRequestAt = 0L
             synchronized(videoLock) { videoActive = false; videoIdleStopAt = 0L }
-            setStep("video", "Vídeo bajo demanda", StepStatus.SKIP, "Se activa sólo al abrir Visor o una petición API")
-            val demandNow = synchronized(videoLock) { videoTokens.isNotEmpty() }
-            if (demandNow) Thread({ startVideoInternal("visor/API ya activos") }, "YiVideoStart").apply { isDaemon = true; start() }
+            if (localVideoAlwaysOn) {
+                setStep("video", "Vídeo en directo", StepStatus.RUNNING,
+                    "App local: vídeo siempre activo mientras la cámara esté conectada")
+            } else {
+                setStep("video", "Vídeo bajo demanda", StepStatus.SKIP,
+                    "Se activa solo con el visor o una petición API")
+            }
+            val demandNow = localVideoAlwaysOn || synchronized(videoLock) { videoTokens.isNotEmpty() }
+            if (demandNow) Thread({ startVideoInternal(if (localVideoAlwaysOn) "app local: vídeo siempre activo" else "visor/API ya activos") }, "YiVideoStart").apply { isDaemon = true; start() }
             startApiIfNeeded()
             connectedAt = System.currentTimeMillis()
         } catch (e: Throwable) {
@@ -757,6 +794,7 @@ object Engine : ApiHandler {
                 transport.onClosed = { reason ->
                     if (transportRef.get() === transport) {
                         transportRef.set(null)
+                        synchronized(videoLock) { videoActive = false; videoIdleStopAt = 0L; videoTokens.clear() }
                         lastError = reason
                         lastErrorAt = System.currentTimeMillis()
                         setStep("p2p", "Sesión PPPP (Punch → P2P_RDY)", StepStatus.FAIL, reason)
@@ -779,7 +817,11 @@ object Engine : ApiHandler {
         setState(ConnState.ERROR, message)
     }
 
-    // ------------------------- Vídeo bajo demanda -------------------------
+    // ------------------------- Vídeo: app local vs API -------------------------
+
+    // La app local mantiene el vídeo siempre activo (localVideoAlwaysOn). Los tokens de
+    // esta sección pertenecen a la API (peticiones snapshot/stream.mjpg) y solo gobiernan
+    // el ahorro de datos cuando localVideoAlwaysOn es false (modo futuro solo-API).
 
     fun acquireVideo(token: String) {
         var start = false
@@ -794,7 +836,11 @@ object Engine : ApiHandler {
     fun releaseVideo(token: String) {
         synchronized(videoLock) {
             videoTokens.remove(token)
-            if (videoTokens.isEmpty()) videoIdleStopAt = System.currentTimeMillis() + 7000
+            // En la app local nunca se programa la parada del stream; el ahorro de datos
+            // es exclusivo del modo API bajo demanda (localVideoAlwaysOn = false).
+            if (videoTokens.isEmpty() && !localVideoAlwaysOn) {
+                videoIdleStopAt = System.currentTimeMillis() + 7000
+            }
         }
     }
 
@@ -821,18 +867,44 @@ object Engine : ApiHandler {
                 synchronized(ringLock) { ring.clear() }
                 lastVideoAt = 0
                 firstFrameAnnounced = false
-                setStep("video", "Vídeo bajo demanda", StepStatus.RUNNING,
+                setStep("video", if (localVideoAlwaysOn) "Vídeo en directo" else "Vídeo bajo demanda", StepStatus.RUNNING,
                     "Solicitando stream 0x2345 useCount=$useCount (${resolutionName(currentResolution)})…")
                 tr.execute(Tnp.CMD_START_VIDEO, Tnp.startVideoPayload(useCount, currentResolution), null, 1500)
-                log("Stream solicitado bajo demanda (useCount=$useCount, ${resolutionName(currentResolution)}) · $reason")
+                lastKeyframeRequestAt = System.currentTimeMillis()
+                log((if (localVideoAlwaysOn) "Stream solicitado (app local, vídeo siempre activo)"
+                     else "Stream solicitado bajo demanda") +
+                    " (useCount=$useCount, ${resolutionName(currentResolution)}) · $reason")
             } catch (e: Throwable) {
                 synchronized(videoLock) { videoActive = false }
-                setStep("video", "Vídeo bajo demanda", StepStatus.WARN, "No se pudo iniciar: ${e.message}")
+                setStep("video", if (localVideoAlwaysOn) "Vídeo en directo" else "Vídeo bajo demanda", StepStatus.WARN, "No se pudo iniciar: ${e.message}")
+            }
+        }
+    }
+
+    /** Pide a la cámara un nuevo I-frame (keyframe) sin detener la sesión de vídeo. */
+    private fun requestKeyframeInternal(reason: String) {
+        val tr = transportRef.get()
+        if (tr == null || !tr.isRunning()) return
+        val now = System.currentTimeMillis()
+        if (now - lastKeyframeRequestAt < 2500) return
+        lastKeyframeRequestAt = now
+        synchronized(cmdLock) {
+            try {
+                useCount = if (useCount in 1..126) useCount + 1 else 1
+                tr.execute(Tnp.CMD_START_VIDEO, Tnp.startVideoPayload(useCount, currentResolution), null, 1500)
+                log("Keyframe solicitado a la cámara ($reason, useCount=$useCount)")
+            } catch (e: Throwable) {
+                log("No se pudo solicitar keyframe: ${e.message}")
             }
         }
     }
 
     private fun stopVideoInternal(reason: String) {
+        // La app local nunca pausa el vídeo por ahorro de datos.
+        if (localVideoAlwaysOn) {
+            log("Vídeo no detenido: app local con vídeo siempre activo ($reason)")
+            return
+        }
         val wasActive: Boolean
         synchronized(videoLock) {
             wasActive = videoActive
@@ -1489,6 +1561,9 @@ object Engine : ApiHandler {
         sb.append("}")
         sb.append(",\"videoActive\":").append(videoActive)
         sb.append(",\"videoDemand\":").append(synchronized(videoLock) { videoTokens.isNotEmpty() })
+        sb.append(",\"videoApiDemand\":").append(synchronized(videoLock) { videoTokens.isNotEmpty() })
+        sb.append(",\"videoLocalAlwaysOn\":").append(localVideoAlwaysOn)
+        sb.append(",\"videoPolicy\":\"").append(if (localVideoAlwaysOn) "local-always-on" else "api-on-demand").append("\"")
         sb.append(",\"video\":{\"width\":").append(videoWidth)
         sb.append(",\"height\":").append(videoHeight)
         sb.append(",\"codec\":").append(LocalApiServer.jsonString(videoCodec))

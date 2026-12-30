@@ -14,8 +14,8 @@ android {
         applicationId = "com.mym.control"
         minSdk = if (compatApi23) 23 else 24
         targetSdk = 30
-        versionCode = 200
-        versionName = if (compatApi23) "2.0.0-compat" else "2.0.0"
+        versionCode = 223
+        versionName = if (compatApi23) "2.1.3-android6" else "2.1.3"
     }
 
     signingConfigs {

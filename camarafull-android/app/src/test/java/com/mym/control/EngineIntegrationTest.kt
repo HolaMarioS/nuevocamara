@@ -209,4 +209,34 @@ class EngineIntegrationTest {
         assertEquals("0000ae01-0000-1000-8000-00805f9b34fb", BleProvisioner.WRITE_CHAR.toString())
         assertEquals("0000ae02-0000-1000-8000-00805f9b34fb", BleProvisioner.NOTIFY_CHAR.toString())
     }
+
+    @Test
+    fun localVideoStaysAlwaysOnWithoutViewerOrApi() {
+        val app = RuntimeEnvironment.getApplication()
+        Engine.init(app)
+        Engine.cameraIp = "127.0.0.1"
+        Engine.cameraSsid = ""
+        Engine.autoConnectAp = false
+        Engine.userKey = "abcdefghijklmno"
+        Engine.deviceKey = ""
+        Engine.autoReconnect = false
+        Engine.preferredResolution = 1
+        // Sin acquireVideo: la app local debe iniciar el vídeo sola al conectar.
+        Engine.startConnect()
+        val deadline = System.currentTimeMillis() + 9000
+        while (System.currentTimeMillis() < deadline && Engine.state != ConnState.STREAMING && Engine.state != ConnState.ERROR) {
+            Thread.sleep(100)
+        }
+        assertEquals("Mensaje: ${Engine.stateMessage}", ConnState.STREAMING, Engine.state)
+        assertTrue(Engine.videoActiveState())
+        val status = Engine.statusJson()
+        assertTrue(status.contains("\"videoLocalAlwaysOn\":true"))
+        assertTrue(status.contains("\"videoPolicy\":\"local-always-on\""))
+        // Una petición API que se libera no debe pausar el vídeo de la app local.
+        Engine.acquireVideoForApi("api-test")
+        Engine.releaseVideoForApi("api-test")
+        Thread.sleep(8200)
+        assertTrue(Engine.videoActiveState())
+        assertEquals(ConnState.STREAMING, Engine.state)
+    }
 }

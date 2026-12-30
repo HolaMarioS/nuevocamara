@@ -279,7 +279,7 @@ class MainActivity : Activity() {
         }
 
         val footer = TextView(this)
-        footer.text = "CamaraFull 2.0.0 · MyM\n100% local · sin nube · minSdk 24"
+        footer.text = "CamaraFull 2.1.3 · MyM\n100% local · sin nube"
         footer.textSize = 11.5f
         footer.setTextColor(Color.parseColor("#9CC9C3"))
         footer.gravity = Gravity.CENTER
@@ -333,7 +333,7 @@ class MainActivity : Activity() {
         header.addView(title)
 
         val subtitle = TextView(this)
-        subtitle.text = "MyM · v2.0.0 · Control local YI IoT (PPPP/TNP)"
+        subtitle.text = "MyM · v2.1.3 · Control local YI IoT (PPPP/TNP)"
         subtitle.textSize = 11.5f
         subtitle.setTextColor(Color.parseColor("#B9DED8"))
         header.addView(subtitle)
@@ -447,7 +447,7 @@ class MainActivity : Activity() {
             navLabels[i].setTypeface(if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
             navItems[i].background = if (selected) Ui.rounded(Color.parseColor("#E6F7F4"), 14, this) else null
         }
-        if (index == 0) Engine.acquireVideo("visor") else Engine.releaseVideo("visor")
+        // La app local mantiene el vídeo siempre activo: cambiar de pestaña no lo pausa.
     }
 
     // ------------------------------------------------------------------ Visor tab
@@ -500,7 +500,7 @@ class MainActivity : Activity() {
         ivThumb.setOnClickListener { openFullscreen() }
         tvThumbPlaceholder.setOnClickListener { openFullscreen() }
 
-        tvVisorStats = Ui.label(this, "Vídeo bajo demanda: se inicia al abrir el visor o una petición API.", 12f, Palette.MUTED)
+        tvVisorStats = Ui.label(this, "Vídeo siempre activo mientras la cámara está conectada. La API conserva su modo bajo demanda.", 12f, Palette.MUTED)
         tvVisorStats.setPadding(0, dp(8), 0, dp(2))
         activeCard.addView(tvVisorStats)
 
@@ -1144,7 +1144,7 @@ class MainActivity : Activity() {
         fullscreenOpen = true
         fsOverlay.visibility = View.VISIBLE
         fsOverlay.bringToFront()
-        Engine.acquireVideo("fullscreen")
+        // El vídeo local ya está siempre activo; solo se engancha la superficie del visor.
         applyImmersive(true)
         zoomJoystick.resetZoom()
         tvZoom.text = "Zoom 1.0×"
@@ -1161,7 +1161,6 @@ class MainActivity : Activity() {
         fsSurface.scaleX = 1f
         fsSurface.scaleY = 1f
         fullscreenOpen = false
-        Engine.releaseVideo("fullscreen")
         decoder?.setSurface(null)
         fsOverlay.visibility = View.GONE
         applyImmersive(false)
@@ -1303,23 +1302,19 @@ class MainActivity : Activity() {
 
     private fun takeSnapshot() {
         runAsync {
-            Engine.acquireVideo("ui-snapshot")
-            try {
-                val jpeg = Engine.snapshotJpeg()
-                if (jpeg == null) {
-                    toast("Sin vídeo: espera a que aparezca la imagen o pulsa Conectar.")
-                    return@runAsync
-                }
-                val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: filesDir
-                dir.mkdirs()
-                val name = "camarafull_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".jpg"
-                val file = File(dir, name)
-                FileOutputStream(file).use { it.write(jpeg) }
-                Engine.log("Instantánea guardada (${jpeg.size} bytes): ${file.absolutePath}")
-                runOnUiThread { toast("Instantánea guardada: ${file.absolutePath}") }
-            } finally {
-                Engine.releaseVideo("ui-snapshot")
+            // La app local no necesita pedir vídeo: ya está siempre activo.
+            val jpeg = Engine.snapshotJpeg()
+            if (jpeg == null) {
+                toast("Sin vídeo: espera a que aparezca la imagen o pulsa Conectar.")
+                return@runAsync
             }
+            val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: filesDir
+            dir.mkdirs()
+            val name = "camarafull_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".jpg"
+            val file = File(dir, name)
+            FileOutputStream(file).use { it.write(jpeg) }
+            Engine.log("Instantánea guardada (${jpeg.size} bytes): ${file.absolutePath}")
+            runOnUiThread { toast("Instantánea guardada: ${file.absolutePath}") }
         }
     }
 
@@ -1355,7 +1350,7 @@ class MainActivity : Activity() {
         tvVisorStats.text = if (connected) {
             if (Engine.videoActiveState() && Engine.videoWidth > 0)
                 "${Engine.videoWidth}×${Engine.videoHeight} · ${Engine.videoCodec} · ${Engine.fps} fps · ${Engine.kbps} kbps"
-            else "Conectada · vídeo en pausa (se activa al abrir el visor)"
+            else "Conectada · iniciando vídeo…"
         } else "Conecta una cámara en la pestaña Conexiones"
 
         btnOpenViewer.isEnabled = connected
@@ -1432,7 +1427,7 @@ class MainActivity : Activity() {
         val sb = StringBuilder()
         sb.append("Android API ").append(Build.VERSION.SDK_INT).append(" · ").append(Build.MODEL).append('\n')
         sb.append("Estado: ").append(Engine.state.name).append(" — ").append(Engine.stateMessage).append('\n')
-        sb.append("Vídeo: ").append(if (Engine.videoActiveState()) "activo (bajo demanda)" else "en pausa").append('\n')
+        sb.append("Vídeo: ").append(if (Engine.videoActiveState()) "activo (app local, siempre activo)" else "inactivo").append('\n')
         sb.append("Cámara: ").append(Engine.cameraIpFound.ifEmpty { Engine.cameraIp }).append(':').append(Engine.cameraPortFound).append('\n')
         sb.append("ID ").append(Engine.camDeviceId).append(" · SN ").append(Engine.camSerial).append(" · MAC ").append(Engine.camMac).append('\n')
         sb.append("UID PPPP: ").append(Engine.uidText.ifEmpty { "—" }).append('\n')
@@ -1510,27 +1505,20 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         if (!mainBuilt) return
-        if (fullscreenOpen) {
-            Engine.acquireVideo("fullscreen")
-            if (fsReady) decoder?.setSurface(fsSurface.holder.surface)
-        } else if (currentTab == 0) {
-            Engine.acquireVideo("visor")
-        }
+        // La app local no pide ni pausa el vídeo: el stream sigue siempre activo.
+        if (fullscreenOpen && fsReady) decoder?.setSurface(fsSurface.holder.surface)
     }
 
     override fun onStop() {
         super.onStop()
         if (!mainBuilt) return
-        // Mobile data saving: no video when the app is in background.
-        Engine.releaseVideo("visor")
-        Engine.releaseVideo("fullscreen")
-        Engine.releaseVideo("ui-snapshot")
+        // La app local mantiene el vídeo activo en segundo plano (conexión WiFi directa,
+        // sin datos móviles). Solo se suelta la superficie de dibujo.
         try { decoder?.setSurface(null) } catch (_: Throwable) {}
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(pollRunnable)
-        try { Engine.releaseVideo("visor"); Engine.releaseVideo("fullscreen"); Engine.releaseVideo("ui-snapshot") } catch (_: Throwable) {}
         try { decoder?.stop() } catch (_: Throwable) {}
         Engine.attachDecoder(null)
         super.onDestroy()

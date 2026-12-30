@@ -179,4 +179,27 @@ class ProtocolTest {
         assertEquals(null, JsonUtil.string(body, "missing"))
         assertEquals("\"a\\\"b\\n\"", LocalApiServer.jsonString("a\"b\n"))
     }
+
+    @Test
+    fun idrFrameOnAnyChannelIsRecognizedAsKeyframe() {
+        fun frame(channel: Int, nalHeader: Int): VideoFrame? {
+            val hdr = ByteArray(24)
+            Tnp.putU16(hdr, 0, Tnp.CODEC_H264)
+            Tnp.putU16(hdr, 6, 7)
+            Tnp.putU16(hdr, 8, 1280)
+            Tnp.putU16(hdr, 10, 720)
+            val payload = byteArrayOf(0, 0, 0, 1, nalHeader.toByte(), 1, 2, 3)
+            return Tnp.parseVideoFrame(hdr + payload, channel, "", decryptMedia = false)
+        }
+        // IDR (NAL tipo 5) por el canal 3, sin flag de keyframe: debe detectarse.
+        val idr = frame(3, 0x65)
+        assertNotNull(idr)
+        assertTrue(idr!!.keyframe)
+        // P-frame (NAL tipo 1) por el canal 3: no es keyframe.
+        val p = frame(3, 0x41)
+        assertNotNull(p)
+        assertFalse(p!!.keyframe)
+        // El canal 2 sigue siendo keyframe por protocolo.
+        assertTrue(frame(2, 0x41)!!.keyframe)
+    }
 }

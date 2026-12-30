@@ -1,38 +1,37 @@
-# Instalador para Android 14 · CamaraFull
+# Instalador para Android 14 · CamaraFull 2.1.3
 
-Este documento explica cómo instalar CamaraFull en un teléfono con **Android 14**.
-Incluye dos métodos: sin PC (desde el propio móvil) y con PC usando ADB.
-
-> **Aviso:** el APK incluido en este instalador es la **2.1.2 original sin corregir**. El vídeo
-> puede quedarse en negro por el fallo de "vídeo bajo demanda" que se está corrigiendo para la
-> 2.1.3. El instalador ya está preparado para que, cuando se publique la 2.1.3, solo haya que
-> sustituir el APK por el nuevo y volver a ejecutarlo.
+Este documento explica cómo instalar **CamaraFull 2.1.3** (vídeo corregido) en un teléfono con
+**Android 14**. Incluye dos métodos: sin PC (desde el propio móvil) y con PC usando ADB.
 
 ## Archivos del instalador
 
-- `CamaraFull-2.1.2-android6-api23.apk`: APK para Android 6+, compatible con Android 14.
+- `CamaraFull-2.1.3.apk`: APK principal Android 7+ (minSdk 24), válido para Android 14. Vídeo corregido.
 - `instalar-android14.sh`: instalador para Linux, macOS o Termux (Android).
 - `instalar-android14.bat`: instalador para Windows.
 - `INSTALADOR-ANDROID14.html`: guía visual que se puede abrir en el móvil.
 - `instalar-por-adb.sh` / `instalar-por-adb.bat`: método clásico Android 6/7.
+
+Si el teléfono es Android 6, usa `CamaraFull-2.1.3-android6-api23.apk` del repositorio.
 
 ---
 
 ## Opción A: instalar sin PC (recomendada)
 
 1. En el móvil, abre el enlace de descarga del APK:
-   https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.2/CamaraFull-2.1.2-android6-api23.apk
+   https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.3/CamaraFull-2.1.3.apk
 2. El navegador pedirá permiso para instalar apps desconocidas. Acepta:
    - **Ajustes → Apps → Acceso especial → Instalar apps desconocidas**
    - Elige el navegador (Chrome, Firefox) o "Archivos" y activa el permiso.
 3. Pulsa **Descargar** y después abre el archivo descargado.
 4. Pulsa **Instalar**. Si Play Protect muestra un aviso, pulsa **Instalar de todos modos**.
 5. Si aparece **"Aplicación no instalada"**:
-   - Puede que ya tengas CamaraFull instalada con otra firma. Desinstálala primero en
+   - La 2.1.3 tiene una **firma nueva** distinta de la 2.1.2. Desinstala antes CamaraFull en
      **Ajustes → Apps → CamaraFull → Desinstalar** y repite la instalación.
    - O puede que falte espacio libre.
-6. Al abrir la app por primera vez, introduce la licencia de administrador (usuario y contraseña).
+6. Al abrir la app por primera vez, introduce la licencia de administrador (usuario
+   `Mario_Ingeniero` y la contraseña privada del propietario).
 
+> Al desinstalar la versión anterior se borran la licencia activada y los ajustes guardados.
 > Algunos fabricantes (Xiaomi/HyperOS, Samsung One UI, etc.) añaden un paso más de confirmación:
 > acepta "Instalar de todos modos" o desactiva temporalmente "Enviar apps a revisión".
 
@@ -65,8 +64,8 @@ Incluye dos métodos: sin PC (desde el propio móvil) y con PC usando ADB.
 El script:
 
 1. Comprueba que ADB detecta el móvil.
-2. Prueba a instalar con `adb install -r` (actualiza sin borrar datos).
-3. Si falla por cambio de firma, te dice exactamente qué ejecutar:
+2. Prueba a instalar con `adb install -r`.
+3. Si falla por el cambio de firma, te indica qué ejecutar:
    ```bash
    adb uninstall com.mym.control
    ./instalar-android14.sh
@@ -78,10 +77,8 @@ El script:
 
 ```bash
 adb devices
-adb install -r CamaraFull-2.1.2-android6-api23.apk
-# Si falla por firma distinta:
 adb uninstall com.mym.control
-adb install CamaraFull-2.1.2-android6-api23.apk
+adb install CamaraFull-2.1.3.apk
 adb shell am start -n com.mym.control/.MainActivity
 ```
 
@@ -89,19 +86,19 @@ adb shell am start -n com.mym.control/.MainActivity
 
 ## Notas sobre Android 14
 
-- La app tiene `targetSdk 23`. Android 14 permite instalar apps con targetSdk 23 o superior, así
-  que no hay bloqueo por versión. Android puede mostrar un aviso de que la app se creó para una
-  versión anterior de Android; es normal y se puede instalar igualmente.
-- La app no usa librerías nativas, por lo que funciona también en Android 14 de 64 bits.
+- La app funciona en Android 14 (64 bits, sin librerías nativas).
+- Si Android muestra un aviso de que la app se creó para una versión anterior de Android, es
+  normal y se puede instalar igualmente.
 - Permisos que pedirá al usarla: ubicación (para escanear el WiFi de la cámara), WiFi, Bluetooth
   (puente BLE) y notificaciones (servicio en primer plano).
 
-## Desinstalar una versión anterior
+## Desinstalar una versión anterior (obligatorio si la firma cambió)
 
-Si la firma cambia (por ejemplo al instalar la futura 2.1.3 compilada con una keystore nueva):
+La 2.1.3 está firmada con una keystore nueva, por lo que Android no permite actualizar encima de
+la 2.1.2:
 
 1. **Ajustes → Apps → CamaraFull → Desinstalar**.
-2. Instala el APK nuevo.
+2. Instala el APK 2.1.3.
 3. Vuelve a introducir la licencia y configura la cámara.
 
 También por ADB:
@@ -116,4 +113,4 @@ adb uninstall com.mym.control
 adb shell dumpsys package com.mym.control | grep -E "versionName|versionCode"
 ```
 
-Debe mostrar `versionName=2.1.2-android6` y `versionCode=222` para el APK incluido.
+Debe mostrar `versionName=2.1.3` y `versionCode=223` (o `2.1.3-android6` en el APK de Android 6).
