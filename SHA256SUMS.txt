@@ -1,3 +1,3 @@
-fd62b7e24e11e7fcba840cd2355eed6290c9782164c5460c348e75afb6adf79f  CamaraFull-2.1.9-android14-api34.apk
-e31f47aad11480e4d6e54dd4afff7136908ffa8251284841625a49e44defc0b4  CamaraFull-2.1.9-android6-api23.apk
-d85a99da856ca23f718a48a05bbeb0d52577b9aa697bde073f316d604fab4ce9  Instalador-Android14.zip
+953e4edb1574fbbb9e6c2333923430bde34827bfc0406533c58b15c566cae13a  CamaraFull-2.1.10-android14-api34.apk
+10a1183dba2e4d8d1bc21bef6b8f0fbb6336a43dfce4f7cb4979d84fe9afa63f  CamaraFull-2.1.10-android6-api23.apk
+fbffdbed934884ea39df742062e54c321911e5abc23a7b3a179d26781597bae5  Instalador-Android14.zip
