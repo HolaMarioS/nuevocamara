@@ -1,0 +1,877 @@
+--- dec6_backup/smali/com/mym/control/Engine.smali	2026-12-30 16:03:31.478665112 -0500
++++ dec6/smali/com/mym/control/Engine.smali	2026-12-30 17:12:24.490114335 -0500
+@@ -119,6 +119,8 @@
+ 
+ .field private static lastDecCount:J
+ 
++.field private static volatile videoKickAttempts:I
++
+ .field private static volatile lastError:Ljava/lang/String;
+ 
+ .field private static volatile lastErrorAt:J
+@@ -209,6 +211,10 @@
+ 
+ .field private static volatile videoIdleStopAt:J
+ 
++.field private static final localVideoAlwaysOn:Z
++
++.field private static volatile preferredVideoChannel:I
++
+ .field private static final videoLock:Ljava/lang/Object;
+ 
+ .field private static final videoTokens:Ljava/util/HashSet;
+@@ -534,6 +540,15 @@
+     .line 177
+     sput-object v0, Lcom/mym/control/Engine;->pendingScanUid:Ljava/lang/String;
+ 
++    .line 158
++    const/4 v1, 0x1
++
++    sput-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    const/4 v1, -0x1
++
++    sput v1, Lcom/mym/control/Engine;->preferredVideoChannel:I
++
+     return-void
+ .end method
+ 
+@@ -1421,7 +1436,9 @@
+     :try_start_9
+     monitor-exit p1
+ 
+-    if-nez v1, :cond_b
++    sget-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v1, :cond_b
+ 
+     .line 644
+     new-instance p1, Ljava/lang/Thread;
+@@ -2814,6 +2831,132 @@
+     return-void
+ .end method
+ 
++.method private final videoChannelPrefKey()Ljava/lang/String;
++    .locals 2
++
++    new-instance v0, Ljava/lang/StringBuilder;
++
++    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v1, "video_channel_"
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    sget-object v1, Lcom/mym/control/Engine;->activeCameraId:Ljava/lang/String;
++
++    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v0
++
++    return-object v0
++.end method
++
++.method private final loadSavedVideoChannel()V
++    .locals 4
++
++    :try_start_lsv
++    invoke-direct {p0}, Lcom/mym/control/Engine;->videoChannelPrefKey()Ljava/lang/String;
++
++    move-result-object v0
++
++    sget-object v1, Lcom/mym/control/Engine;->prefs:Landroid/content/SharedPreferences;
++
++    const/4 v2, -0x1
++
++    invoke-interface {v1, v0, v2}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
++
++    move-result v1
++
++    sput v1, Lcom/mym/control/Engine;->preferredVideoChannel:I
++
++    if-ltz v1, :cond_0
++
++    new-instance v2, Ljava/lang/StringBuilder;
++
++    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v3, "Canal de video guardado para esta camara: "
++
++    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {p0, v1}, Lcom/mym/control/Engine;->log(Ljava/lang/String;)V
++
++    :cond_0
++    :try_end_lsv
++    .catchall {:try_start_lsv .. :try_end_lsv} :catch_lsv
++    return-void
++
++    :catch_lsv
++    move-exception v0
++    return-void
++.end method
++
++.method private final updateSavedVideoChannel(I)V
++    .locals 5
++
++    :try_start_usv
++    sget v0, Lcom/mym/control/Engine;->preferredVideoChannel:I
++
++    if-ne p1, v0, :cond_0
++
++    return-void
++
++    :cond_0
++    sput p1, Lcom/mym/control/Engine;->preferredVideoChannel:I
++
++    invoke-direct {p0}, Lcom/mym/control/Engine;->videoChannelPrefKey()Ljava/lang/String;
++
++    move-result-object v0
++
++    sget-object v1, Lcom/mym/control/Engine;->prefs:Landroid/content/SharedPreferences;
++
++    invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
++
++    move-result-object v1
++
++    invoke-interface {v1, v0, p1}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
++
++    move-result-object v1
++
++    invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
++
++    new-instance v1, Ljava/lang/StringBuilder;
++
++    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v2, "Canal de video de la camara: "
++
++    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v1, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++
++    const-string v2, " (guardado por camara)"
++
++    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {p0, v1}, Lcom/mym/control/Engine;->log(Ljava/lang/String;)V
++
++    :try_end_usv
++    .catchall {:try_start_usv .. :try_end_usv} :catch_usv
++    return-void
++
++    :catch_usv
++    move-exception v0
++    return-void
++.end method
++
+ .method private final onVideoFrame(Lcom/mym/control/VideoFrame;)V
+     .locals 8
+ 
+@@ -3128,6 +3271,20 @@
+ 
+     invoke-virtual {v0, p1}, Lcom/mym/control/VideoDecoder;->enqueue(Lcom/mym/control/VideoFrame;)V
+ 
++    .line 1025
++    invoke-virtual {p1}, Lcom/mym/control/VideoFrame;->getKeyframe()Z
++
++    move-result v0
++
++    if-eqz v0, :cond_about_channel
++
++    invoke-virtual {p1}, Lcom/mym/control/VideoFrame;->getChannel()I
++
++    move-result v1
++
++    invoke-direct {p0, v1}, Lcom/mym/control/Engine;->updateSavedVideoChannel(I)V
++
++    :cond_about_channel
+     .line 1026
+     :cond_6
+     sget-object v0, Lcom/mym/control/Engine;->frameOrder:Lcom/mym/control/FrameOrder;
+@@ -5957,6 +6114,10 @@
+ 
+     if-eqz v6, :cond_2
+ 
++    sget-boolean v6, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-nez v6, :cond_2
++
+     if-eqz v9, :cond_2
+ 
+     sget-wide v10, Lcom/mym/control/Engine;->videoIdleStopAt:J
+@@ -5994,7 +6155,9 @@
+ 
+     if-nez v6, :cond_3
+ 
+-    if-nez v9, :cond_3
++    sget-boolean v6, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v6, :cond_3
+ 
+     if-eqz v5, :cond_3
+ 
+@@ -6176,6 +6339,10 @@
+     .line 403
+     sput-wide v3, Lcom/mym/control/Engine;->lastDecCheckAt:J
+ 
++    const/4 v8, 0x0
++
++    sput v8, Lcom/mym/control/Engine;->videoKickAttempts:I
++
+     goto :goto_1
+ 
+     .line 404
+@@ -6184,7 +6351,7 @@
+ 
+     sub-long v7, v3, v7
+ 
+-    const-wide/16 v11, 0x1194
++    const-wide/16 v11, 0xdac
+ 
+     cmp-long v7, v7, v11
+ 
+@@ -6201,6 +6368,31 @@
+     .line 405
+     sput-wide v3, Lcom/mym/control/Engine;->lastDecCheckAt:J
+ 
++    sget v7, Lcom/mym/control/Engine;->videoKickAttempts:I
++
++    add-int/lit8 v7, v7, 0x1
++
++    sput v7, Lcom/mym/control/Engine;->videoKickAttempts:I
++
++    const/4 v8, 0x3
++
++    if-ge v7, v8, :cond_kick_normal
++
++    const/4 v7, 0x0
++
++    sput v7, Lcom/mym/control/Engine;->videoKickAttempts:I
++
++    const-string v7, "Sin imagen tras 3 intentos; reconectando el stream\u2026"
++
++    invoke-virtual {p0, v7}, Lcom/mym/control/Engine;->log(Ljava/lang/String;)V
++
++    invoke-virtual {p0}, Lcom/mym/control/Engine;->reconnect()Ljava/lang/String;
++
++    move-result-object v7
++
++    goto :cond_6
++
++    :cond_kick_normal
+     .line 406
+     const-string v7, "V\u00eddeo recibido pero el decodificador sigue sin imagen; reintentando keyframe\u2026"
+ 
+@@ -7641,6 +7833,8 @@
+ .method private final startVideoInternal(Ljava/lang/String;)V
+     .locals 16
+ 
++    invoke-direct/range {p0 .. p0}, Lcom/mym/control/Engine;->loadSavedVideoChannel()V
++
+     .line 931
+     const-string v1, "No se pudo iniciar: "
+ 
+@@ -8140,6 +8334,13 @@
+ .method private final stopVideoInternal(Ljava/lang/String;)V
+     .locals 11
+ 
++    sget-boolean v0, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v0, :cond_local_continue
++
++    return-void
++
++    :cond_local_continue
+     .line 973
+     sget-object v0, Lcom/mym/control/Engine;->videoLock:Ljava/lang/Object;
+ 
+@@ -15447,6 +15648,10 @@
+ 
+     if-eqz p1, :cond_0
+ 
++    sget-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-nez v1, :cond_0
++
+     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+ 
+     move-result-wide v1
+--- dec6_backup/smali/com/mym/control/VideoDecoder.smali	2026-12-30 16:03:31.482665112 -0500
++++ dec6/smali/com/mym/control/VideoDecoder.smali	2026-12-30 16:17:08.922665112 -0500
+@@ -525,6 +525,22 @@
+ 
+     invoke-virtual {v6, v11, v12, v13}, Lcom/mym/control/MediaCodecUtil;->updateCache([BZLcom/mym/control/MediaCodecUtil$CsdCache;)V
+ 
++    .line 123
++    iget-boolean v6, v1, Lcom/mym/control/VideoDecoder;->awaitingKey:Z
++
++    if-eqz v6, :cond_await_key_ok
++
++    invoke-virtual {v0}, Lcom/mym/control/VideoFrame;->getKeyframe()Z
++
++    move-result v6
++
++    if-eqz v6, :cond_0
++
++    const/4 v6, 0x0
++
++    iput-boolean v6, v1, Lcom/mym/control/VideoDecoder;->awaitingKey:Z
++
++    :cond_await_key_ok
+     .line 124
+     iput-boolean v7, v1, Lcom/mym/control/VideoDecoder;->awaitingKey:Z
+ 
+--- dec6_backup/smali/com/mym/control/Tnp.smali	2026-12-30 16:03:31.482665112 -0500
++++ dec6/smali/com/mym/control/Tnp.smali	2026-12-30 17:12:24.470114335 -0500
+@@ -2919,267 +2919,255 @@
+     return-object v0
+ .end method
+ 
++.method private final isCleanNonKeyNal([BZ)Z
++    .locals 4
++
++    array-length v0, p1
++    const/4 v1, 0x5
++    if-ge v0, v1, :cno
++
++    const/4 v0, 0x0
++    aget-byte v1, p1, v0
++    if-eqz v1, :cno
++    const/4 v0, 0x1
++    aget-byte v1, p1, v0
++    if-eqz v1, :cno
++    const/4 v0, 0x2
++    aget-byte v1, p1, v0
++    const/4 v2, 0x1
++    if-eq v1, v2, :coff3
++    if-nez v1, :cno
++    const/4 v0, 0x3
++    aget-byte v1, p1, v0
++    if-ne v1, v2, :cno
++    const/4 v0, 0x4
++    goto :cgot
++    :coff3
++    const/4 v0, 0x3
++    :cgot
++    array-length v1, p1
++    if-le v1, v0, :cno
++    aget-byte v1, p1, v0
++    and-int/lit16 v2, v1, 0x80
++    if-nez v2, :cno
++    if-eqz p2, :chevc
++    and-int/lit8 v3, v1, 0x1f
++    const/4 v2, 0x1
++    if-ne v3, v2, :cyes
++    const/4 v2, 0x6
++    if-ne v3, v2, :cyes
++    const/16 v2, 0x9
++    if-ne v3, v2, :cyes
++    goto :cno
++    :chevc
++    shr-int/lit8 v3, v1, 0x1
++    and-int/lit8 v3, v3, 0x3f
++    const/16 v2, 0xa
++    if-lt v3, v2, :cyes
++    const/16 v2, 0x27
++    if-ne v3, v2, :cyes
++    goto :cno
++    :cyes
++    const/4 v0, 0x1
++    return v0
++    :cno
++    const/4 v0, 0x0
++    return v0
++.end method
++
+ .method public final parseVideoFrame([BILjava/lang/String;Z)Lcom/mym/control/VideoFrame;
+     .locals 21
+ 
+     move-object/from16 v0, p0
+-
+     move-object/from16 v1, p1
+-
+     move-object/from16 v2, p3
+ 
+     const-string v3, "body"
+-
+     invoke-static {v1, v3}, Lkotlin/jvm/internal/h;->e(Ljava/lang/Object;Ljava/lang/String;)V
+-
+     const-string v3, "key"
+-
+     invoke-static {v2, v3}, Lkotlin/jvm/internal/h;->e(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+-    .line 189
+     array-length v3, v1
+-
+     const/16 v4, 0x18
+-
+-    if-ge v3, v4, :cond_0
+-
++    if-ge v3, v4, :size_ok
+     const/4 v1, 0x0
+-
+     return-object v1
+ 
+-    :cond_0
++    :size_ok
+     const/4 v3, 0x0
+-
+-    .line 190
+     invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU16([BI)I
+-
+-    move-result v14
+-
+-    const/4 v5, 0x2
+-
+-    .line 191
+-    aget-byte v5, v1, v5
+-
+-    and-int/lit16 v15, v5, 0xff
+-
+-    const/4 v5, 0x3
+-
+-    .line 192
+-    aget-byte v5, v1, v5
+-
+-    and-int/lit16 v13, v5, 0xff
+-
+-    const/4 v5, 0x4
+-
+-    .line 193
+-    aget-byte v6, v1, v5
+-
+-    and-int/lit16 v12, v6, 0xff
+-
+-    const/4 v6, 0x5
+-
+-    .line 194
+-    aget-byte v6, v1, v6
+-
+-    and-int/lit16 v11, v6, 0xff
+-
+-    const/4 v6, 0x6
+-
+-    .line 195
+-    invoke-virtual {v0, v1, v6}, Lcom/mym/control/Tnp;->getU16([BI)I
+-
+-    move-result v7
+-
+-    const/16 v6, 0x8
+-
+-    .line 196
+-    invoke-virtual {v0, v1, v6}, Lcom/mym/control/Tnp;->getU16([BI)I
+-
+-    move-result v8
+-
+-    const/16 v6, 0xa
+-
+-    .line 197
+-    invoke-virtual {v0, v1, v6}, Lcom/mym/control/Tnp;->getU16([BI)I
+-
+-    move-result v9
+-
+-    const/16 v6, 0xc
+-
+-    .line 198
+-    invoke-virtual {v0, v1, v6}, Lcom/mym/control/Tnp;->getU32signed([BI)I
+-
+-    move-result v10
+-
+-    const/16 v6, 0x10
+-
+-    .line 199
+-    aget-byte v6, v1, v6
+-
+-    and-int/lit16 v6, v6, 0xff
+-
++    move-result v14                 # codec
++    const/4 v3, 0x2
++    aget-byte v3, v1, v3
++    and-int/lit16 v15, v3, 0xff     # flags
++    const/4 v3, 0x3
++    aget-byte v3, v1, v3
++    and-int/lit16 v13, v3, 0xff     # live
++    move/from16 v16, v13
++    const/4 v3, 0x4
++    aget-byte v3, v1, v3
++    and-int/lit16 v12, v3, 0xff     # onlineCount
++    move/from16 v17, v12
++    const/4 v3, 0x5
++    aget-byte v3, v1, v3
++    and-int/lit16 v11, v3, 0xff     # useCount
++    const/4 v3, 0x6
++    invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU16([BI)I
++    move-result v7                  # sequence
++    const/16 v3, 0x8
++    invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU16([BI)I
++    move-result v8                  # width
++    const/16 v3, 0xa
++    invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU16([BI)I
++    move-result v9                  # height
++    const/16 v3, 0xc
++    invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU32signed([BI)I
++    move-result v10                 # timestampSec
++    const/16 v3, 0x10
++    aget-byte v3, v1, v3
++    and-int/lit16 v3, v3, 0xff
++    move/from16 v19, v3             # day
+     const/16 v3, 0x14
+-
+-    .line 200
+     invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU32signed([BI)I
++    move-result v20                 # timestampMs
+ 
+-    move-result v3
+-
+-    const/16 v5, 0x51
+-
++    # isH265 = (codec == 81)
++    const/16 v3, 0x51
++    if-ne v14, v3, :not_h265
+     const/16 v18, 0x1
++    goto :got_codec
++    :not_h265
++    const/16 v18, 0x0
++    :got_codec
+ 
+-    move/from16 v19, v6
+-
+-    if-ne v14, v5, :cond_1
+-
+-    move/from16 v5, v18
+-
+-    goto :goto_0
+-
+-    :cond_1
+-    const/4 v5, 0x0
+-
+-    .line 202
+-    :goto_0
+-    array-length v6, v1
+-
+-    invoke-static {v1, v4, v6}, Lb/f;->h([BII)[B
+-
++    # data = body.copyOfRange(24, body.size)
++    array-length v3, v1
++    const/16 v4, 0x18
++    invoke-static {v1, v4, v3}, Lb/f;->h([BII)[B
+     move-result-object v1
+ 
+-    .line 203
+     invoke-virtual {v0, v1}, Lcom/mym/control/Tnp;->normalizeVideoData([B)[B
++    move-result-object v4          # raw normalized
+ 
+-    move-result-object v4
+-
+-    .line 207
+-    invoke-virtual/range {p3 .. p3}, Ljava/lang/String;->length()I
+-
+-    move-result v6
+-
+-    move/from16 v20, v11
+-
+-    const/16 v11, 0xf
+-
+-    if-ne v6, v11, :cond_3
+-
+-    array-length v6, v1
++    # protocolKey = channel==2 || channel==4 || (flags & 1)!=0
++    const/4 v12, 0x0
++    move/from16 v13, p2
++    const/4 v3, 0x2
++    if-eq v13, v3, :proto_key
++    const/4 v3, 0x4
++    if-eq v13, v3, :proto_key
++    and-int/lit8 v3, v15, 0x1
++    if-eqz v3, :proto_key
++    goto :proto_done
++    :proto_key
++    const/4 v12, 0x1
++    :proto_done
+ 
+-    const/16 v11, 0x24
++    # Default chosen = raw normalized; try AES decrypt only if possible
++    move-object v6, v4
+ 
+-    if-lt v6, v11, :cond_3
++    # Decide whether to attempt AES: protocolKey, or frame does not look like a clean P-frame
++    move/from16 v2, v18
++    invoke-direct {v0, v4, v2}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
++    move-result v3                  # rawKey
++    if-eqz v12, :maybe_try_aes
++    goto :do_try_aes
++    :maybe_try_aes
++    if-nez v3, :do_try_aes
++    move/from16 v2, v18
++    invoke-direct {v0, v4, v2}, Lcom/mym/control/Tnp;->isCleanNonKeyNal([BZ)Z
++    move-result v5
++    if-nez v5, :dec_skip
+ 
+-    if-eqz p4, :cond_3
++    :do_try_aes
++    move-object/from16 v2, p3
++    invoke-virtual {v2}, Ljava/lang/String;->length()I
++    move-result v5
++    const/16 v13, 0xf
++    if-ne v5, v13, :dec_skip
++    array-length v5, v1
++    const/16 v13, 0x24
++    if-lt v5, v13, :dec_skip
++    if-eqz p4, :dec_skip
+ 
+-    .line 209
++    # AES trial (encrypted I-frame): accept only if decrypted data is a valid NAL/key.
+     :try_start_0
+     invoke-direct {v0, v1, v2}, Lcom/mym/control/Tnp;->decryptIFrame([BLjava/lang/String;)[B
+-
+     move-result-object v1
+-
+     invoke-virtual {v0, v1}, Lcom/mym/control/Tnp;->normalizeVideoData([B)[B
+-
+     move-result-object v1
+-
+-    .line 210
+-    invoke-direct {v0, v4, v5}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
+-
+-    move-result v2
+-
+-    .line 211
+-    invoke-direct {v0, v1, v5}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
+-
+-    move-result v6
+-
+-    if-eqz v6, :cond_2
+-
+-    if-nez v2, :cond_2
+-
+-    goto :goto_1
+-
+-    :cond_2
+-    if-nez v2, :cond_3
+-
+-    if-nez v6, :cond_3
+-
++    move/from16 v2, v18
++    invoke-direct {v0, v4, v2}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
++    move-result v3
++    move/from16 v2, v18
++    invoke-direct {v0, v1, v2}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
++    move-result v5
+     const/4 v2, 0x4
+-
+-    .line 214
+-    invoke-direct {v0, v4, v2}, Lcom/mym/control/Tnp;->looksLikeNal([BI)Z
+-
+-    move-result v6
+-
+-    if-nez v6, :cond_3
+-
+     invoke-direct {v0, v1, v2}, Lcom/mym/control/Tnp;->looksLikeNal([BI)Z
+-
+     move-result v2
+     :try_end_0
+     .catchall {:try_start_0 .. :try_end_0} :catchall_0
++    goto :dec_done
+ 
+-    if-eqz v2, :cond_3
++    :catchall_0
++    :dec_skip
++    const/4 v3, 0x0
++    const/4 v5, 0x0
++    const/4 v2, 0x0
+ 
+-    :goto_1
++    :dec_done
++    # Prefer decrypted data whenever it yields a key NAL; else fall back to raw
++    if-eqz v5, :no_dec_key
+     move-object v6, v1
+-
+-    goto :goto_2
+-
+-    :catchall_0
+-    :cond_3
++    goto :decided
++    :no_dec_key
++    if-nez v3, :keep_raw
++    if-eqz v2, :keep_raw
++    const/4 v5, 0x4
++    invoke-direct {v0, v4, v5}, Lcom/mym/control/Tnp;->looksLikeNal([BI)Z
++    move-result v5
++    if-nez v5, :raw_looks
++    move-object v6, v1
++    goto :decided
++    :raw_looks
++    if-eqz v12, :keep_raw
++    move-object v6, v1
++    goto :decided
++    :use_dec
++    move-object v6, v1
++    goto :decided
++    :keep_raw
+     move-object v6, v4
+ 
+-    .line 222
+-    :goto_2
+-    invoke-direct {v0, v6, v5}, Lcom/mym/control/Tnp;->hasKeyNal([BZ)Z
+-
+-    move-result v1
+-
+-    if-nez v1, :cond_5
+-
+-    invoke-direct {v0, v6, v5}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_4
+-
+-    goto :goto_3
+-
+-    :cond_4
+-    const/16 v16, 0x0
+-
+-    goto :goto_4
+-
+-    :cond_5
+-    :goto_3
+-    move/from16 v16, v18
++    :decided
++    # keyframe = protocolKey || content key (IDR/SPS/PPS; H.265 IRAP/VPS/SPS/PPS)
++    if-eqz v12, :content_key
++    const/4 v13, 0x1
++    goto :key_done
++    :content_key
++    move/from16 v2, v18
++    invoke-direct {v0, v6, v2}, Lcom/mym/control/Tnp;->hasKeyNal([BZ)Z
++    move-result v3
++    if-nez v3, :key_true
++    move/from16 v2, v18
++    invoke-direct {v0, v6, v2}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
++    move-result v3
++    if-eqz v3, :key_false
++    :key_true
++    const/4 v13, 0x1
++    goto :key_done
++    :key_false
++    const/4 v13, 0x0
+ 
+-    .line 223
+-    :goto_4
++    :key_done
+     new-instance v1, Lcom/mym/control/VideoFrame;
+-
+     move-object v5, v1
+-
+-    move/from16 v2, v19
+-
+-    move/from16 v4, v20
+-
+-    move v11, v3
+-
+-    move v3, v12
+-
+-    move/from16 v12, v16
+-
+-    move/from16 v16, v13
+-
++    move/from16 v2, v13
++    move v12, v2
+     move/from16 v13, p2
+-
+-    move/from16 v17, v3
+-
+-    move/from16 v18, v4
+-
++    move/from16 v18, v11
++    move/from16 v11, v20
+     invoke-direct/range {v5 .. v19}, Lcom/mym/control/VideoFrame;-><init>([BIIIIIZIIIIIII)V
+-
+     return-object v1
+ .end method
+ 
+--- dec6_backup/smali/com/mym/control/PpppTransport.smali	2026-12-30 16:03:31.482665112 -0500
++++ dec6/smali/com/mym/control/PpppTransport.smali	2026-12-30 17:12:24.498114335 -0500
+@@ -194,7 +194,7 @@
+ 
+     iput-object p1, p0, Lcom/mym/control/PpppTransport;->connected:Ljava/util/concurrent/atomic/AtomicBoolean;
+ 
+-    const/16 p1, 0x8
++    const/16 p1, 0x100
+ 
+     .line 291
+     new-array p3, p1, [Lcom/mym/control/ChannelStream;
+@@ -666,7 +666,9 @@
+ 
+     if-ltz v0, :cond_2
+ 
+-    if-ge v0, v1, :cond_2
++    const/16 v2, 0x100
++
++    if-ge v0, v2, :cond_2
+ 
+     .line 498
+     array-length v2, p1
+@@ -921,12 +923,6 @@
+     goto :goto_0
+ 
+     :cond_5
+-    if-gt v2, p1, :cond_6
+-
+-    const/16 v0, 0x8
+-
+-    if-ge p1, v0, :cond_6
+-
+     .line 524
+     sget-object v0, Lcom/mym/control/Tnp;->INSTANCE:Lcom/mym/control/Tnp;
+ 
+--- dec6_backup/smali/com/mym/control/MainActivity.smali	2026-12-30 16:03:31.482665112 -0500
++++ dec6/smali/com/mym/control/MainActivity.smali	2026-12-30 17:12:24.494114335 -0500
+@@ -1404,6 +1404,36 @@
+ 
+     invoke-virtual {v0, v1}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+ 
++    .line 1011
++    :try_start_about
++    const-string v0, "Acerca de / Derechos de autor"
++
++    invoke-virtual {v9, v8, v0}, Lcom/mym/control/Ui;->title(Landroid/content/Context;Ljava/lang/String;)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    invoke-virtual {v10, v0}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
++
++    invoke-virtual {v12}, Lcom/mym/control/Palette;->getMUTED()I
++
++    move-result v1
++
++    const-string v0, "CamaraFull \u2014 \u00a9 2026 Mario Lopez Valdes \u00b7 Tel\u00e9fono: 52586138 \u00b7 Todos los derechos reservados"
++
++    const/high16 v2, 0x41400000    # 12.0f
++
++    invoke-virtual {v9, v8, v0, v2, v1}, Lcom/mym/control/Ui;->label(Landroid/content/Context;Ljava/lang/String;FI)Landroid/widget/TextView;
++
++    move-result-object v0
++
++    invoke-virtual {v10, v0}, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
++    :try_end_about
++    .catchall {:try_start_about .. :try_end_about} :catch_about
++    goto :about_done
++    :catch_about
++    move-exception v0
++    :about_done
++
+     .line 1012
+     invoke-virtual {v9, v8}, Lcom/mym/control/Ui;->divider(Landroid/content/Context;)Landroid/view/View;
+ 
