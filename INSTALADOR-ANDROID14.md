@@ -1,26 +1,26 @@
-# Instalador para Android 14 · CamaraFull 2.1.4
+# Instalador para Android 14 · CamaraFull 2.1.5
 
-Este documento explica cómo instalar **CamaraFull 2.1.4** (vídeo corregido con la ruta de la 1.1.0)
+Este documento explica cómo instalar **CamaraFull 2.1.5** (vídeo corregido: keyframe robusto para el canal 3)
 en un teléfono con **Android 14**. Incluye dos métodos: sin PC (desde el propio móvil) y con PC
 usando ADB.
 
 ## Archivos del instalador
 
-- `CamaraFull-2.1.4-android14-api34.apk`: APK principal moderno (minSdk 23, targetSdk 34), válido
+- `CamaraFull-2.1.5-android14-api34.apk`: APK principal moderno (minSdk 23, targetSdk 34), válido
   para Android 7+ y Android 14. Vídeo corregido.
 - `instalar-android14.sh`: instalador para Linux, macOS o Termux (Android).
 - `instalar-android14.bat`: instalador para Windows.
 - `INSTALADOR-ANDROID14.html`: guía visual que se puede abrir en el móvil.
 - `instalar-por-adb.sh` / `instalar-por-adb.bat`: método clásico Android 6/7.
 
-Si el teléfono es Android 6, usa `CamaraFull-2.1.4-android6-api23.apk` del repositorio.
+Si el teléfono es Android 6, usa `CamaraFull-2.1.5-android6-api23.apk` del repositorio.
 
 ---
 
 ## Opción A: instalar sin PC (recomendada)
 
 1. En el móvil, abre el enlace de descarga del APK:
-   https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.4/CamaraFull-2.1.4-android14-api34.apk
+   https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.5/CamaraFull-2.1.5-android14-api34.apk
 2. El navegador pedirá permiso para instalar apps desconocidas. Acepta:
    - **Ajustes → Apps → Acceso especial → Instalar apps desconocidas**
    - Elige el navegador (Chrome, Firefox) o "Archivos" y activa el permiso.
@@ -81,10 +81,10 @@ El script:
 
 ```bash
 adb devices
-adb install -r CamaraFull-2.1.4-android14-api34.apk
+adb install -r CamaraFull-2.1.5-android14-api34.apk
 # Si falla por firma distinta (venías de 2.1.2 o anterior):
 adb uninstall com.mym.control
-adb install CamaraFull-2.1.4-android14-api34.apk
+adb install CamaraFull-2.1.5-android14-api34.apk
 adb shell am start -n com.mym.control/.MainActivity
 ```
 
@@ -100,12 +100,12 @@ adb shell am start -n com.mym.control/.MainActivity
 
 ## Desinstalar una versión anterior (solo si la firma cambió)
 
-La 2.1.3 y la 2.1.4 comparten la keystore nueva (`CN=CamaraFull`), así que desde la 2.1.3 no
-hace falta desinstalar. Solo hay que desinstalar si venías de la 2.1.2 o de una versión anterior
+La 2.1.3, 2.1.4 y 2.1.5 comparten la keystore nueva (`CN=CamaraFull`), así que desde la 2.1.3 o
+2.1.4 no hace falta desinstalar. Solo hay que desinstalar si venías de la 2.1.2 o de una versión anterior
 (firmadas por `CN=YI Local`):
 
 1. **Ajustes → Apps → CamaraFull → Desinstalar**.
-2. Instala el APK 2.1.4.
+2. Instala el APK 2.1.5.
 3. Vuelve a introducir la licencia y configura la cámara.
 
 También por ADB:
@@ -120,4 +120,4 @@ adb uninstall com.mym.control
 adb shell dumpsys package com.mym.control | grep -E "versionName|versionCode"
 ```
 
-Debe mostrar `versionName=2.1.4` y `versionCode=224`.
+Debe mostrar `versionName=2.1.5` y `versionCode=225`.
