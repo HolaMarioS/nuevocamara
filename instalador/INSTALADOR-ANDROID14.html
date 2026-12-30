@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Instalador Android 14 · CamaraFull 2.1.5</title>
+<title>Instalador Android 14 · CamaraFull 2.1.6</title>
 <style>
   :root { --teal:#0F8F83; --dark:#0B3B3A; --bg:#F2F7F6; --card:#FFFFFF; --muted:#5B6B6A; --warn:#8A4B00; --warnbg:#FFF4E0; }
   * { box-sizing: border-box; }
@@ -26,21 +26,20 @@
 </head>
 <body>
 <header>
-  <h1>CamaraFull 2.1.5 · Instalador Android 14</h1>
+  <h1>CamaraFull 2.1.6 · Instalador Android 14</h1>
   <p>Guía rápida para instalar el APK en tu teléfono</p>
 </header>
 <main>
 
   <div class="card warn">
-    <strong>Versión 2.1.5 con vídeo corregido.</strong> Keyframe robusto para el canal 3 (canal/flag,
-    flags &amp; 1 y contenido NAL con prueba AES), espera de keyframe y watchdog de reconexión.
-    Si venías de la 2.1.3 o 2.1.4 se instala encima; si venías de la 2.1.2 o anterior, desinstala antes.
+    <strong>Versión 2.1.6 con vídeo corregido.</strong> Vídeo por cualquier canal 0..255, keyframe robusto, canal guardado por cámara y watchdog.
+    Si venías de la 2.1.3, 2.1.4 o 2.1.5 se instala encima; si venías de la 2.1.2 o anterior, desinstala antes.
   </div>
 
   <div class="card">
     <h2>1. Descargar el APK</h2>
-    <a class="btn" href="https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.5/CamaraFull-2.1.5-android14-api34.apk">
-      Descargar CamaraFull 2.1.5 (APK)
+    <a class="btn" href="https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.6/CamaraFull-2.1.6-android14-api34.apk">
+      Descargar CamaraFull 2.1.6 (APK)
     </a>
     <p class="muted">Android 14 permite instalar esta app. Es un único archivo; no hace falta instalar nada más.</p>
   </div>
@@ -68,7 +67,7 @@
     <h2>Instalación con PC (opcional)</h2>
     <p>Si prefieres instalar por cable USB y ADB, ejecuta el script incluido en el ZIP del instalador:</p>
     <p><code>instalar-android14.bat</code> (Windows) o <code>instalar-android14.sh</code> (Linux/macOS/Termux)</p>
-    <a class="btn secondary" href="https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.5/Instalador-Android14.zip">
+    <a class="btn secondary" href="https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.6/Instalador-Android14.zip">
       Descargar Instalador-Android14.zip
     </a>
   </div>
@@ -76,7 +75,7 @@
   <div class="card">
     <h2>Comprobar la versión instalada</h2>
     <p>Con ADB: <code>adb shell dumpsys package com.mym.control | grep versionName</code></p>
-    <p class="muted">El APK incluido muestra <code>2.1.5</code> (versionCode 225).</p>
+    <p class="muted">El APK incluido muestra <code>2.1.6</code> (versionCode 226).</p>
   </div>
 
   <p class="muted" style="text-align:center">

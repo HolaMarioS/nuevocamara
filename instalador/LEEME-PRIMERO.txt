@@ -1,23 +1,23 @@
-CAMARAFULL 2.1.5 · INSTALADOR ANDROID 14
+CAMARAFULL 2.1.6 · INSTALADOR ANDROID 14
 ========================================
 
 VERSIÓN
-El APK incluido es CamaraFull 2.1.5, construida sobre la app moderna 2.1.2. Corrige el vídeo en
-negro con keyframe robusto (canal/flag, flags & 1 y contenido NAL con prueba AES) para la cámara
-que entrega vídeo por el canal 3, y mantiene la espera de keyframe y el vídeo siempre activo.
+El APK incluido es CamaraFull 2.1.6, construida sobre la app moderna 2.1.2. Acepta vídeo por cualquier canal 0..255, detecta keyframe por canal/flag, flags & 1 y contenido
+NAL con prueba AES, guarda el canal por cámara, mantiene el vídeo siempre activo y añade el
+aviso de derechos de autor de Mario Lopez Valdes en la pestaña API.
 Conserva la interfaz, icono, audio, detección de movimiento, permisos Android 14 y puente WiFi/BLE.
 
 FIRMA
-La 2.1.3, 2.1.4 y 2.1.5 comparten la misma firma nueva (CN=CamaraFull), así que desde la 2.1.3
-o 2.1.4 se instala como actualización sin desinstalar. Si venías de la 2.1.2 o anterior (firma antigua YI
+La 2.1.3, 2.1.4, 2.1.5 y 2.1.6 comparten la misma firma nueva (CN=CamaraFull), así que desde la
+2.1.3, 2.1.4 o 2.1.5 se instala como actualización sin desinstalar. Si venías de la 2.1.2 o anterior (firma antigua YI
 Local), desinstala primero:
 1. Ajustes -> Apps -> CamaraFull -> Desinstalar.
-2. Instala el APK 2.1.5.
+2. Instala el APK 2.1.6.
 Al desinstalar se borran la licencia activada y los ajustes guardados. Tendrás que volver a
 introducir el usuario administrador Mario_Ingeniero y la contraseña privada del propietario.
 
 CONTENIDO
-- CamaraFull-2.1.5-android14-api34.apk  APK principal moderno (minSdk 23, targetSdk 34), Android 7+/14
+- CamaraFull-2.1.6-android14-api34.apk  APK principal moderno (minSdk 23, targetSdk 34), Android 7+/14
 - INSTALADOR-ANDROID14.html             guía visual: ábrela en el móvil
 - INSTALADOR-ANDROID14.md               instrucciones completas
 - instalar-android14.sh / .bat          instalador por ADB (Linux/macOS/Termux y Windows)
@@ -35,7 +35,7 @@ INSTALAR CON PC (ADB)
      adb uninstall com.mym.control
    (se borran la licencia y los ajustes guardados) y repite.
 
-Android 6: usa CamaraFull-2.1.5-android6-api23.apk desde el repositorio.
+Android 6: usa CamaraFull-2.1.6-android6-api23.apk desde el repositorio.
 
 MÁS INFORMACIÓN
 https://github.com/HolaMarioS/nuevocamara
