@@ -1,0 +1,471 @@
+--- dec6_backup/smali/com/mym/control/Engine.smali	2026-12-30 16:03:31.478665112 -0500
++++ dec6/smali/com/mym/control/Engine.smali	2026-12-30 16:03:31.502665112 -0500
+@@ -209,6 +209,8 @@
+ 
+ .field private static volatile videoIdleStopAt:J
+ 
++.field private static final localVideoAlwaysOn:Z
++
+ .field private static final videoLock:Ljava/lang/Object;
+ 
+ .field private static final videoTokens:Ljava/util/HashSet;
+@@ -534,6 +536,11 @@
+     .line 177
+     sput-object v0, Lcom/mym/control/Engine;->pendingScanUid:Ljava/lang/String;
+ 
++    .line 158
++    const/4 v1, 0x1
++
++    sput-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
+     return-void
+ .end method
+ 
+@@ -1421,7 +1428,9 @@
+     :try_start_9
+     monitor-exit p1
+ 
+-    if-nez v1, :cond_b
++    sget-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v1, :cond_b
+ 
+     .line 644
+     new-instance p1, Ljava/lang/Thread;
+@@ -5957,6 +5966,10 @@
+ 
+     if-eqz v6, :cond_2
+ 
++    sget-boolean v6, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-nez v6, :cond_2
++
+     if-eqz v9, :cond_2
+ 
+     sget-wide v10, Lcom/mym/control/Engine;->videoIdleStopAt:J
+@@ -5994,7 +6007,9 @@
+ 
+     if-nez v6, :cond_3
+ 
+-    if-nez v9, :cond_3
++    sget-boolean v6, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v6, :cond_3
+ 
+     if-eqz v5, :cond_3
+ 
+@@ -8140,6 +8155,13 @@
+ .method private final stopVideoInternal(Ljava/lang/String;)V
+     .locals 11
+ 
++    sget-boolean v0, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v0, :cond_local_continue
++
++    return-void
++
++    :cond_local_continue
+     .line 973
+     sget-object v0, Lcom/mym/control/Engine;->videoLock:Ljava/lang/Object;
+ 
+@@ -15447,6 +15469,10 @@
+ 
+     if-eqz p1, :cond_0
+ 
++    sget-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-nez v1, :cond_0
++
+     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+ 
+     move-result-wide v1
+--- dec6_backup/smali/com/mym/control/VideoDecoder.smali	2026-12-30 16:03:31.482665112 -0500
++++ dec6/smali/com/mym/control/VideoDecoder.smali	2026-12-30 16:17:08.922665112 -0500
+@@ -525,6 +525,22 @@
+ 
+     invoke-virtual {v6, v11, v12, v13}, Lcom/mym/control/MediaCodecUtil;->updateCache([BZLcom/mym/control/MediaCodecUtil$CsdCache;)V
+ 
++    .line 123
++    iget-boolean v6, v1, Lcom/mym/control/VideoDecoder;->awaitingKey:Z
++
++    if-eqz v6, :cond_await_key_ok
++
++    invoke-virtual {v0}, Lcom/mym/control/VideoFrame;->getKeyframe()Z
++
++    move-result v6
++
++    if-eqz v6, :cond_0
++
++    const/4 v6, 0x0
++
++    iput-boolean v6, v1, Lcom/mym/control/VideoDecoder;->awaitingKey:Z
++
++    :cond_await_key_ok
+     .line 124
+     iput-boolean v7, v1, Lcom/mym/control/VideoDecoder;->awaitingKey:Z
+ 
+--- dec6_backup/smali/com/mym/control/Tnp.smali	2026-12-30 16:03:31.482665112 -0500
++++ dec6/smali/com/mym/control/Tnp.smali	2026-12-30 16:16:59.146665112 -0500
+@@ -2920,12 +2920,14 @@
+ .end method
+ 
+ .method public final parseVideoFrame([BILjava/lang/String;Z)Lcom/mym/control/VideoFrame;
+-    .locals 21
++    .locals 22
+ 
+     move-object/from16 v0, p0
+ 
+     move-object/from16 v1, p1
+ 
++    move/from16 v9, p2
++
+     move-object/from16 v2, p3
+ 
+     const-string v3, "body"
+@@ -2936,7 +2938,7 @@
+ 
+     invoke-static {v2, v3}, Lkotlin/jvm/internal/h;->e(Ljava/lang/Object;Ljava/lang/String;)V
+ 
+-    .line 189
++    .line 180
+     array-length v3, v1
+ 
+     const/16 v4, 0x18
+@@ -2950,237 +2952,197 @@
+     :cond_0
+     const/4 v3, 0x0
+ 
+-    .line 190
++    .line 181
+     invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU16([BI)I
+ 
+-    move-result v14
++    move-result v10
+ 
+     const/4 v5, 0x2
+ 
+-    .line 191
+-    aget-byte v5, v1, v5
+-
+-    and-int/lit16 v15, v5, 0xff
+-
+-    const/4 v5, 0x3
+-
+-    .line 192
+-    aget-byte v5, v1, v5
+-
+-    and-int/lit16 v13, v5, 0xff
+-
+-    const/4 v5, 0x4
+-
+-    .line 193
++    .line 182
+     aget-byte v6, v1, v5
+ 
+-    and-int/lit16 v12, v6, 0xff
++    and-int/lit16 v11, v6, 0xff
+ 
+-    const/4 v6, 0x5
++    const/4 v7, 0x3
+ 
+-    .line 194
+-    aget-byte v6, v1, v6
++    .line 183
++    aget-byte v7, v1, v7
+ 
+-    and-int/lit16 v11, v6, 0xff
++    and-int/lit16 v12, v7, 0xff
+ 
+-    const/4 v6, 0x6
++    const/4 v7, 0x4
+ 
+-    .line 195
+-    invoke-virtual {v0, v1, v6}, Lcom/mym/control/Tnp;->getU16([BI)I
++    .line 184
++    aget-byte v8, v1, v7
+ 
+-    move-result v7
++    and-int/lit16 v13, v8, 0xff
+ 
+-    const/16 v6, 0x8
++    const/4 v8, 0x5
+ 
+-    .line 196
+-    invoke-virtual {v0, v1, v6}, Lcom/mym/control/Tnp;->getU16([BI)I
++    .line 185
++    aget-byte v8, v1, v8
+ 
+-    move-result v8
++    and-int/lit16 v14, v8, 0xff
+ 
+-    const/16 v6, 0xa
++    const/4 v8, 0x6
+ 
+-    .line 197
+-    invoke-virtual {v0, v1, v6}, Lcom/mym/control/Tnp;->getU16([BI)I
++    .line 186
++    invoke-virtual {v0, v1, v8}, Lcom/mym/control/Tnp;->getU16([BI)I
+ 
+-    move-result v9
++    move-result v15
+ 
+-    const/16 v6, 0xc
++    const/16 v3, 0x8
+ 
+-    .line 198
+-    invoke-virtual {v0, v1, v6}, Lcom/mym/control/Tnp;->getU32signed([BI)I
++    .line 187
++    invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU16([BI)I
+ 
+-    move-result v10
++    move-result v17
+ 
+-    const/16 v6, 0x10
++    const/16 v3, 0xa
+ 
+-    .line 199
+-    aget-byte v6, v1, v6
++    .line 188
++    invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU16([BI)I
+ 
+-    and-int/lit16 v6, v6, 0xff
++    move-result v18
+ 
+-    const/16 v3, 0x14
++    const/16 v3, 0xc
+ 
+-    .line 200
++    .line 189
+     invoke-virtual {v0, v1, v3}, Lcom/mym/control/Tnp;->getU32signed([BI)I
+ 
+-    move-result v3
+-
+-    const/16 v5, 0x51
++    move-result v19
+ 
+-    const/16 v18, 0x1
++    const/16 v3, 0x10
+ 
+-    move/from16 v19, v6
++    .line 190
++    aget-byte v3, v1, v3
+ 
+-    if-ne v14, v5, :cond_1
++    and-int/lit16 v3, v3, 0xff
+ 
+-    move/from16 v5, v18
++    const/16 v8, 0x14
+ 
+-    goto :goto_0
++    .line 191
++    invoke-virtual {v0, v1, v8}, Lcom/mym/control/Tnp;->getU32signed([BI)I
+ 
+-    :cond_1
+-    const/4 v5, 0x0
++    move-result v8
+ 
+-    .line 202
+-    :goto_0
+-    array-length v6, v1
++    .line 192
++    array-length v7, v1
+ 
+-    invoke-static {v1, v4, v6}, Lb/f;->h([BII)[B
++    invoke-static {v1, v4, v7}, Lb/f;->h([BII)[B
+ 
+     move-result-object v1
+ 
+-    .line 203
+-    invoke-virtual {v0, v1}, Lcom/mym/control/Tnp;->normalizeVideoData([B)[B
++    const/4 v4, 0x1
+ 
+-    move-result-object v4
++    if-eq v9, v5, :cond_3
+ 
+-    .line 207
+-    invoke-virtual/range {p3 .. p3}, Ljava/lang/String;->length()I
++    const/4 v5, 0x4
+ 
+-    move-result v6
++    if-eq v9, v5, :cond_3
+ 
+-    move/from16 v20, v11
++    const/4 v5, 0x6
+ 
+-    const/16 v11, 0xf
++    if-eq v9, v5, :cond_1
+ 
+-    if-ne v6, v11, :cond_3
++    const/4 v5, 0x7
+ 
+-    array-length v6, v1
++    if-ne v9, v5, :cond_2
+ 
+-    const/16 v11, 0x24
++    :cond_1
++    and-int/lit8 v5, v6, 0x1
+ 
+-    if-lt v6, v11, :cond_3
++    if-ne v5, v4, :cond_2
+ 
+-    if-eqz p4, :cond_3
++    goto :goto_0
+ 
+-    .line 209
+-    :try_start_0
+-    invoke-direct {v0, v1, v2}, Lcom/mym/control/Tnp;->decryptIFrame([BLjava/lang/String;)[B
++    :cond_2
++    const/16 v16, 0x0
+ 
+-    move-result-object v1
++    goto :goto_1
+ 
+-    invoke-virtual {v0, v1}, Lcom/mym/control/Tnp;->normalizeVideoData([B)[B
++    :cond_3
++    :goto_0
++    move/from16 v16, v4
+ 
+-    move-result-object v1
++    :goto_1
++    if-eqz v16, :cond_4
+ 
+-    .line 210
+-    invoke-direct {v0, v4, v5}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
++    .line 195
++    invoke-virtual/range {p3 .. p3}, Ljava/lang/String;->length()I
+ 
+-    move-result v2
++    move-result v4
+ 
+-    .line 211
+-    invoke-direct {v0, v1, v5}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
++    const/16 v5, 0xf
+ 
+-    move-result v6
++    if-ne v4, v5, :cond_4
+ 
+-    if-eqz v6, :cond_2
++    array-length v4, v1
+ 
+-    if-nez v2, :cond_2
++    const/16 v5, 0x24
+ 
+-    goto :goto_1
++    if-lt v4, v5, :cond_4
+ 
+-    :cond_2
+-    if-nez v2, :cond_3
++    if-eqz p4, :cond_4
+ 
+-    if-nez v6, :cond_3
++    .line 197
++    :try_start_0
++    invoke-direct {v0, v1, v2}, Lcom/mym/control/Tnp;->decryptIFrame([BLjava/lang/String;)[B
+ 
+-    const/4 v2, 0x4
++    move-result-object v2
+ 
+-    .line 214
+-    invoke-direct {v0, v4, v2}, Lcom/mym/control/Tnp;->looksLikeNal([BI)Z
++    const/4 v4, 0x4
++
++    .line 198
++    invoke-direct {v0, v2, v4}, Lcom/mym/control/Tnp;->looksLikeNal([BI)Z
+ 
+-    move-result v6
++    move-result v5
+ 
+-    if-nez v6, :cond_3
++    if-nez v5, :cond_5
+ 
+-    invoke-direct {v0, v1, v2}, Lcom/mym/control/Tnp;->looksLikeNal([BI)Z
++    invoke-direct {v0, v1, v4}, Lcom/mym/control/Tnp;->looksLikeNal([BI)Z
+ 
+-    move-result v2
++    move-result v4
+     :try_end_0
+     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+ 
+-    if-eqz v2, :cond_3
+-
+-    :goto_1
+-    move-object v6, v1
++    if-nez v4, :cond_4
+ 
+     goto :goto_2
+ 
+     :catchall_0
+-    :cond_3
+-    move-object v6, v4
+-
+-    .line 222
+-    :goto_2
+-    invoke-direct {v0, v6, v5}, Lcom/mym/control/Tnp;->hasKeyNal([BZ)Z
+-
+-    move-result v1
+-
+-    if-nez v1, :cond_5
+-
+-    invoke-direct {v0, v6, v5}, Lcom/mym/control/Tnp;->firstNalIsKey([BZ)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_4
+-
+-    goto :goto_3
+-
+     :cond_4
+-    const/16 v16, 0x0
+-
+-    goto :goto_4
++    move-object v2, v1
+ 
++    .line 205
+     :cond_5
+-    :goto_3
+-    move/from16 v16, v18
+-
+-    .line 223
+-    :goto_4
+-    new-instance v1, Lcom/mym/control/VideoFrame;
++    :goto_2
++    new-instance v20, Lcom/mym/control/VideoFrame;
+ 
+-    move-object v5, v1
++    move-object/from16 v1, v20
+ 
+-    move/from16 v2, v19
++    move/from16 v21, v3
+ 
+-    move/from16 v4, v20
++    move v3, v15
+ 
+-    move v11, v3
++    move/from16 v4, v17
+ 
+-    move v3, v12
++    move/from16 v5, v18
+ 
+-    move/from16 v12, v16
++    move/from16 v6, v19
+ 
+-    move/from16 v16, v13
++    move v7, v8
+ 
+-    move/from16 v13, p2
++    move/from16 v8, v16
+ 
+-    move/from16 v17, v3
++    move/from16 v9, p2
+ 
+-    move/from16 v18, v4
++    move/from16 v15, v21
+ 
+-    invoke-direct/range {v5 .. v19}, Lcom/mym/control/VideoFrame;-><init>([BIIIIIZIIIIIII)V
++    invoke-direct/range {v1 .. v15}, Lcom/mym/control/VideoFrame;-><init>([BIIIIIZIIIIIII)V
+ 
+-    return-object v1
++    return-object v20
+ .end method
+ 
+ .method public final printable([B)Ljava/lang/String;
