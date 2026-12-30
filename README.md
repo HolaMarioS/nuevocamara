@@ -1,4 +1,4 @@
-# CamaraFull 2.1.7 · nuevocamara
+# CamaraFull 2.1.8 · nuevocamara
 
 Repositorio nuevo de **CamaraFull** (MyM · control local de cámaras YI IoT por PPPP/TNP).
 
@@ -6,7 +6,7 @@ Repositorio nuevo de **CamaraFull** (MyM · control local de cámaras YI IoT por
 Ver [LICENSE.txt](LICENSE.txt). El aviso también aparece dentro de la app en la pestaña API,
 apartado **"Acerca de / Derechos de autor"**.
 
-La versión **2.1.7** está construida sobre la app moderna **2.1.2** (misma interfaz, icono, audio,
+La versión **2.1.8** está construida sobre la app moderna **2.1.2** (misma interfaz, icono, audio,
 detección de movimiento, permisos Android 14 y puente WiFi/BLE). Añade:
 
 - **Vídeo por cualquier canal:** el transporte acepta canales DRW 0..255 y ya no filtra el vídeo a
@@ -29,14 +29,14 @@ detección de movimiento, permisos Android 14 y puente WiFi/BLE). Añade:
 ## 1. Descargas
 
 - **Repositorio:** https://github.com/HolaMarioS/nuevocamara
-- **Release 2.1.7:** https://github.com/HolaMarioS/nuevocamara/releases/tag/v2.1.7
+- **Release 2.1.8:** https://github.com/HolaMarioS/nuevocamara/releases/tag/v2.1.8
 
 | Archivo | Qué es | Enlace directo |
 |---|---|---|
-| `CamaraFull-2.1.7-android14-api34.apk` | **APK principal moderno** (targetSdk 34, minSdk 23). Android 7+ y Android 14. Cierre corregido. | [Descargar APK Android 14 / 7+](https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.7/CamaraFull-2.1.7-android14-api34.apk) |
-| `CamaraFull-2.1.7-android6-api23.apk` | **APK compatibilidad Android 6** (targetSdk 23, minSdk 23). Cierre corregido. | [Descargar APK Android 6](https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.7/CamaraFull-2.1.7-android6-api23.apk) |
-| `Instalador-Android14.zip` | Instalador Android 14: APK 2.1.7 + scripts ADB + instrucciones + guía HTML | [Descargar instalador Android 14](https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.7/Instalador-Android14.zip) |
-| `SHA256SUMS.txt` | Sumas de verificación | [Ver SHA-256](https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.7/SHA256SUMS.txt) |
+| `CamaraFull-2.1.8-android14-api34.apk` | **APK principal moderno** (targetSdk 34, minSdk 23). Android 7+ y Android 14. Cierre corregido. | [Descargar APK Android 14 / 7+](https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.8/CamaraFull-2.1.8-android14-api34.apk) |
+| `CamaraFull-2.1.8-android6-api23.apk` | **APK compatibilidad Android 6** (targetSdk 23, minSdk 23). Firma v1 solo, máxima compatibilidad API 23. | [Descargar APK Android 6](https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.8/CamaraFull-2.1.8-android6-api23.apk) |
+| `Instalador-Android14.zip` | Instalador Android 14: APK 2.1.8 + scripts ADB + instrucciones + guía HTML | [Descargar instalador Android 14](https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.8/Instalador-Android14.zip) |
+| `SHA256SUMS.txt` | Sumas de verificación | [Ver SHA-256](https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.8/SHA256SUMS.txt) |
 
 Versiones anteriores, conservadas como referencia:
 
@@ -50,14 +50,15 @@ Versiones anteriores, conservadas como referencia:
 
 ---
 
-## 2. Qué se corrigió en la 2.1.7
+## 2. Qué se corrigió en la 2.1.8
 
-La 2.1.6 instalaba pero se cerraba inesperadamente al abrir. La causa era un error de registros en
-`Tnp.parseVideoFrame`: la clave (`String`) se guardaba en `v2` y luego `v2` se reutilizaba para el
-booleano H.265 antes de llamar a `String.length()` y `decryptIFrame`, lo que provoca un fallo de
-verificación/tipo al llegar el vídeo. La 2.1.7 recarga la clave desde el parámetro original antes
-de usarla y envuelve en `try/catch` el código nuevo (canal guardado, apartado de derechos de autor)
-para que ningún error pueda cerrar la app. Se mantienen todos los cambios de la 2.1.6:
+La 2.1.7 corrigió el cierre inesperado (registro de la clave en `Tnp.parseVideoFrame`), pero su
+variante Android 6 se quedaba en el instalador del Huawei. Se revisó ese APK frente al 2.1.4 y
+2.1.6: firma v1 completa (`jarsigner -verify`), v2, zipalign, `resources.arsc` sin comprimir,
+31 entradas, `META-INF` y manifiesto minSdk/targetSdk 23 eran correctos; el cuelgue es del
+instalador EMUI. Para la 2.1.8 la variante Android 6 se firma **solo con v1** (sin bloque v2/v3),
+el esquema más compatible con API 23, y se mantiene la misma keystore. Se mantienen todos los
+cambios funcionales de la 2.1.6/2.1.7:
 
 - Amplía el array de canales DRW a **256** y elimina los filtros de canal en `handleDrw` y
   `handleMessage`: cualquier canal 0..255 se procesa.
@@ -69,7 +70,7 @@ para que ningún error pueda cerrar la app. Se mantienen todos los cambios de la
   y `LICENSE.txt` en el repositorio.
 - Mantiene el vídeo siempre activo, la API local y la licencia sin cambios.
 
-Detalle técnico: [docs/PARCHE-APK-2.1.7.md](docs/PARCHE-APK-2.1.7.md).
+Detalle técnico: [docs/PARCHE-APK-2.1.8.md](docs/PARCHE-APK-2.1.8.md).
 
 ---
 
@@ -85,36 +86,39 @@ vuelve a pasar con la 2.1.6:
 2. Desactiva temporalmente **Verificar aplicaciones** / Play Protect y reintenta.
 3. Instala por **ADB**, que evita el instalador EMUI:
    ```bash
-   adb install -r CamaraFull-2.1.7-android14-api34.apk
+   adb install -r CamaraFull-2.1.8-android14-api34.apk
    ```
-4. Si sigue fallando: `adb uninstall com.mym.control` (borra licencia y ajustes) e instala de
-   nuevo, o abre el APK desde el explorador de archivos del sistema.
+4. Si sigue fallando: borra los APK antiguos de la carpeta **Descargas** (el instalador EMUI a
+   veces se confunde con versiones anteriores), reinicia y vuelve a intentarlo.
+5. Si aún se queda: `adb uninstall com.mym.control` (borra licencia y ajustes) e instala de nuevo.
+6. La variante **Android 6 (`android6-api23`)** de la 2.1.8 está firmada solo con v1 (la firma más
+   compatible con Android 6); la de Android 14 mantiene v1+v2+v3.
 
 ### Android 7+ y Android 14
 
-Usa `CamaraFull-2.1.7-android14-api34.apk` (minSdk 23, targetSdk 34).
+Usa `CamaraFull-2.1.8-android14-api34.apk` (minSdk 23, targetSdk 34).
 
 1. Descarga el APK con el enlace de arriba o cópialo al teléfono.
 2. Activa **Ajustes → Seguridad → Instalar apps desconocidas** para el navegador o el explorador
    de archivos.
 3. Abre el APK y pulsa **Instalar**. Si Play Protect avisa, elige **Instalar de todos modos**.
-4. Si vienes de **2.1.3, 2.1.4, 2.1.5 o 2.1.6**, la firma es la misma y se instala encima
+4. Si vienes de **2.1.3, 2.1.4, 2.1.5, 2.1.6 o 2.1.7**, la firma es la misma y se instala encima
    actualizando (no hace falta desinstalar). Si vienes de la **2.1.2** o anterior, desinstala antes.
 5. Si el instalador se queda en "Instalando…", usa ADB:
    ```bash
-   adb install -r CamaraFull-2.1.7-android14-api34.apk
+   adb install -r CamaraFull-2.1.8-android14-api34.apk
    ```
 
 ### Android 6 (API 23)
 
-Usa `CamaraFull-2.1.7-android6-api23.apk` (minSdk 23, targetSdk 23), el mismo método de
+Usa `CamaraFull-2.1.8-android6-api23.apk` (minSdk 23, targetSdk 23), el mismo método de
 compatibilidad que la 2.1.2:
 
 1. Activa **Fuentes desconocidas** para el navegador o el explorador de archivos.
 2. Abre el APK y pulsa **Instalar**.
 3. Si falla el instalador del fabricante, instala por ADB:
    ```bash
-   adb install -r CamaraFull-2.1.7-android6-api23.apk
+   adb install -r CamaraFull-2.1.8-android6-api23.apk
    ```
 
 ### Android 14: instalador incluido
@@ -123,7 +127,7 @@ Incluye `Instalador-Android14.zip` (APK 2.1.6 + scripts ADB + instrucciones + gu
 
 **Opción A, sin PC:**
 
-1. Abre en el móvil el enlace del APK: https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.7/CamaraFull-2.1.7-android14-api34.apk
+1. Abre en el móvil el enlace del APK: https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.8/CamaraFull-2.1.8-android14-api34.apk
 2. Permite **Instalar apps desconocidas** para el navegador o "Archivos".
 3. Abre el APK y pulsa **Instalar**. Si Play Protect avisa, elige **Instalar de todos modos**.
 
@@ -147,19 +151,19 @@ Guía completa: [INSTALADOR-ANDROID14.md](INSTALADOR-ANDROID14.md) y
 
 - La **2.1.2 y anteriores** estaban firmadas con el certificado antiguo **YI Local**
   (`SHA-256 E9:FB:1B:FC:37:F2:D6:6A:C1:8B:09:51:7D:A3:87:AB:5D:14:58:44:50:1D:F9:CF:BF:59:CC:2D:45:93:B0:23`).
-- La **2.1.3, 2.1.4, 2.1.5, 2.1.6 y 2.1.7** comparten la keystore nueva, certificado **CN=CamaraFull, O=MyM, C=US**
+- La **2.1.3, 2.1.4, 2.1.5, 2.1.6, 2.1.7 y 2.1.8** comparten la keystore nueva, certificado **CN=CamaraFull, O=MyM, C=US**
   (`SHA-256 F0:D5:07:A4:63:25:F4:31:12:81:F9:9D:28:D3:BA:CF:A5:C3:E7:32:FD:BD:47:43:89:A6:B1:9A:0B:FA:F2:C5`).
-- La **2.1.7 se instala como actualización sobre la 2.1.6, 2.1.5, 2.1.4 o 2.1.3 sin desinstalar**. Si
+- La **2.1.8 se instala como actualización sobre la 2.1.7, 2.1.6, 2.1.5, 2.1.4 o 2.1.3 sin desinstalar**. Si
   vienes de la 2.1.2 o de una versión anterior, hay que desinstalar primero.
 - **Aviso:** desinstalar borra la licencia activada y los ajustes guardados. Tendrás que volver a
   introducir el usuario `Mario_Ingeniero` y la contraseña privada del propietario.
 
 ```bash
-# Desde 2.1.6/2.1.5/2.1.4/2.1.3 (misma firma): actualizar directamente
-adb install -r CamaraFull-2.1.7-android14-api34.apk
+# Desde 2.1.7/2.1.6/2.1.5/2.1.4/2.1.3 (misma firma): actualizar directamente
+adb install -r CamaraFull-2.1.8-android14-api34.apk
 # Desde 2.1.2 o anterior (firma distinta): desinstalar y luego instalar
 adb uninstall com.mym.control
-adb install CamaraFull-2.1.7-android14-api34.apk
+adb install CamaraFull-2.1.8-android14-api34.apk
 ```
 
 ---
@@ -185,11 +189,11 @@ adb install CamaraFull-2.1.7-android14-api34.apk
   `PpppTransport`, canal guardado por cámara en `Engine` y apartado de derechos de autor en
   `MainActivity` (2.1.6).
 - Recompilado con apktool 2.9.3, alineado y firmado v1+v2 (Android 6) y v1+v2+v3 (Android 14).
-- Verificaciones: `versionName 2.1.7`, `versionCode 227`, `minSdk 23`, `targetSdk 23` / `34`;
+- Verificaciones: `versionName 2.1.8`, `versionCode 228`, `minSdk 23`, `targetSdk 23` / `34`;
   recursos e iconos idénticos byte a byte a la 2.1.2; permisos idénticos; hash de licencia y usuario
   presentes; APK descompilado de nuevo para confirmar los cambios smali; `dexdump` correcto.
 - **No se ha podido probar** con cámara física ni en un móvil Android real en este entorno (no hay
-  emulador con aceleración disponible). La prueba definitiva es instalar la 2.1.7 en el teléfono.
+  emulador con aceleración disponible). La prueba definitiva es instalar la 2.1.8 en el teléfono.
   No hay que configurar nada nuevo: si vienes de la 2.1.3/2.1.4/2.1.5/2.1.6 solo hay que instalar
   encima y abrir el visor.
 
@@ -217,14 +221,15 @@ WAS-LX1A), cámara `192.168.1.103:21010`, firmware `6.0.24.10_202607130958`, TNP
 README.md                              esta guía
 LICENSE.txt                            derechos de autor (Mario Lopez Valdes)
 INSTALADOR-ANDROID14.md                instrucciones detalladas para Android 14
-apk/                                   APK 2.1.6, 2.1.5, 2.1.4 y 2.1.2 originales
+apk/                                   APK 2.1.8, 2.1.7, 2.1.6 y 2.1.2 originales
 instalador/                            scripts, guía HTML y LEEME del instalador Android 14
+docs/PARCHE-APK-2.1.8.md               empaquetado Android 6 (firma v1 solo)
 docs/PARCHE-APK-2.1.7.md               corrección del cierre inesperado (crash)
 docs/PARCHE-APK-2.1.6.md               canales 0..255, canal guardado y copyright
 docs/PARCHE-APK-2.1.5.md               keyframe canal 3 y watchdog
 docs/PARCHE-APK-2.1.4.md               port de la ruta de vídeo de la 1.1.0
 docs/PARCHE-APK-2.1.3.md               parche de vídeo siempre activo
-docs/parche-2.1.2-a-2.1.7.smali.patch  diff acumulado de los smali modificados
+docs/parche-2.1.2-a-2.1.8.smali.patch  diff acumulado de los smali modificados
 SHA256SUMS.txt                         sumas de verificación
 ```
 
