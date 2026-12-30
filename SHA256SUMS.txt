@@ -1,0 +1,2 @@
+f09a5726321ca3961275a48fbbd21de27b8e09029af61b09607d73f8dd6909c2  apk/CamaraFull-2.1.2-android6-api23.apk
+5d0af9431cb20922105dff688d1cfeddbcdc1a5a7c6859ea7c5ae9873af9e156  Instalador-Android14.zip

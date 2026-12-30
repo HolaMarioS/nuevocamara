@@ -1,0 +1,29 @@
+CAMARAFULL · INSTALADOR ANDROID 14
+==================================
+
+AVISO IMPORTANTE
+El APK incluido es la versión 2.1.2 ORIGINAL, sin corregir. El vídeo puede quedarse en negro
+por el fallo de "vídeo bajo demanda" que se está corrigiendo para la 2.1.3. La versión 2.1.3
+corregida aún no está disponible porque falta el código fuente 2.1.x del proyecto.
+
+CONTENIDO
+- CamaraFull-2.1.2-android6-api23.apk  APK para Android 6+ (funciona también en Android 7+ y 14)
+- INSTALADOR-ANDROID14.html             guía visual: ábrela en el móvil
+- INSTALADOR-ANDROID14.md               instrucciones completas
+- instalar-android14.sh / .bat          instalador por ADB (Linux/macOS/Termux y Windows)
+- instalar-por-adb.sh / .bat            método clásico de instalación por ADB
+
+INSTALAR SIN PC (RECOMENDADO)
+1. Copia el APK al móvil o descárgalo desde el enlace del README.
+2. Activa "Instalar apps desconocidas" para el navegador o Archivos.
+3. Abre el APK y pulsa Instalar.
+
+INSTALAR CON PC (ADB)
+1. En el móvil activa Opciones de desarrollador y Depuración USB.
+2. Conecta el móvil al PC y ejecuta instalar-android14.bat (Windows) o instalar-android14.sh.
+3. Si falla por cambio de firma, desinstala antes:
+     adb uninstall com.mym.control
+   (se borran la licencia y los ajustes guardados) y repite.
+
+MÁS INFORMACIÓN
+https://github.com/HolaMarioS/nuevocamara
