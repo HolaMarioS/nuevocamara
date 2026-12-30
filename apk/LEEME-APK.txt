@@ -1,13 +1,15 @@
 CamaraFull · APKs de este repositorio
 
-CamaraFull-2.1.3.apk
-  APK principal Android 7+ (minSdk 24, targetSdk 30). Vídeo corregido. versionCode 223, versionName 2.1.3.
-  Firma nueva: CN=CamaraFull, O=MyM, C=US. Desinstala la versión anterior antes de instalar.
+CamaraFull-2.1.3-android14-api34.apk
+  APK principal moderno (minSdk 23, targetSdk 34). Para Android 7+ y Android 14. Vídeo corregido.
+  versionCode 223, versionName 2.1.3. Firma nueva: CN=CamaraFull, O=MyM, C=US.
 
 CamaraFull-2.1.3-android6-api23.apk
-  APK compatibilidad Android 6+ (minSdk 23, targetSdk 30). Vídeo corregido. versionCode 223, versionName 2.1.3-android6.
-  Misma firma nueva. Mismo método de instalación que la 2.1.2.
+  APK compatibilidad Android 6 (minSdk 23, targetSdk 23). Vídeo corregido.
+  versionCode 223, versionName 2.1.3. Misma firma nueva.
+
+CamaraFull-2.1.2-android14-api34.apk
+  APK 2.1.2 ORIGINAL moderno, SIN corregir. Solo referencia. Firma antigua: CN=YI Local.
 
 CamaraFull-2.1.2-android6-api23.apk
-  APK 2.1.2 ORIGINAL, SIN corregir (el vídeo se queda en pausa). Solo como referencia/histórico.
-  Firma antigua: CN=YI Local, O=YI Local, C=US.
+  APK 2.1.2 ORIGINAL Android 6, SIN corregir. Solo referencia. Firma antigua: CN=YI Local.

@@ -5,7 +5,7 @@ Este documento explica cómo instalar **CamaraFull 2.1.3** (vídeo corregido) en
 
 ## Archivos del instalador
 
-- `CamaraFull-2.1.3.apk`: APK principal Android 7+ (minSdk 24), válido para Android 14. Vídeo corregido.
+- `CamaraFull-2.1.3-android14-api34.apk`: APK principal moderno (minSdk 23, targetSdk 34), válido para Android 7+ y Android 14. Vídeo corregido.
 - `instalar-android14.sh`: instalador para Linux, macOS o Termux (Android).
 - `instalar-android14.bat`: instalador para Windows.
 - `INSTALADOR-ANDROID14.html`: guía visual que se puede abrir en el móvil.
@@ -18,7 +18,7 @@ Si el teléfono es Android 6, usa `CamaraFull-2.1.3-android6-api23.apk` del repo
 ## Opción A: instalar sin PC (recomendada)
 
 1. En el móvil, abre el enlace de descarga del APK:
-   https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.3/CamaraFull-2.1.3.apk
+   https://github.com/HolaMarioS/nuevocamara/releases/download/v2.1.3/CamaraFull-2.1.3-android14-api34.apk
 2. El navegador pedirá permiso para instalar apps desconocidas. Acepta:
    - **Ajustes → Apps → Acceso especial → Instalar apps desconocidas**
    - Elige el navegador (Chrome, Firefox) o "Archivos" y activa el permiso.
@@ -78,7 +78,7 @@ El script:
 ```bash
 adb devices
 adb uninstall com.mym.control
-adb install CamaraFull-2.1.3.apk
+adb install CamaraFull-2.1.3-android14-api34.apk
 adb shell am start -n com.mym.control/.MainActivity
 ```
 
@@ -113,4 +113,4 @@ adb uninstall com.mym.control
 adb shell dumpsys package com.mym.control | grep -E "versionName|versionCode"
 ```
 
-Debe mostrar `versionName=2.1.3` y `versionCode=223` (o `2.1.3-android6` en el APK de Android 6).
+Debe mostrar `versionName=2.1.3` y `versionCode=223`.

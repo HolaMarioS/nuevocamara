@@ -4,8 +4,8 @@ CAMARAFULL 2.1.3 · INSTALADOR ANDROID 14
 VERSIÓN
 El APK incluido es CamaraFull 2.1.3 con el vídeo corregido: el vídeo de la app local queda siempre
 activo mientras la cámara está conectada, y la API local conserva su modo bajo demanda separado.
-La 2.1.3 está compilada sobre la base 2.0.0 con el parche de corrección, porque el código fuente
-de la 2.1.x no estaba disponible.
+La 2.1.3 se ha construido parcheando directamente la app moderna 2.1.2 (misma interfaz, icono,
+audio, detección de movimiento, permisos Android 14 y puente WiFi/BLE).
 
 FIRMA NUEVA: DESINSTALA ANTES LA VERSIÓN ANTERIOR
 La 2.1.3 usa una firma nueva distinta de la 2.1.2. Android no deja actualizar encima:
@@ -15,7 +15,7 @@ Al desinstalar se borran la licencia activada y los ajustes guardados. Tendrás 
 introducir el usuario administrador Mario_Ingeniero y la contraseña privada del propietario.
 
 CONTENIDO
-- CamaraFull-2.1.3.apk             APK principal Android 7+ (minSdk 24), válido para Android 14
+- CamaraFull-2.1.3-android14-api34.apk  APK principal moderno (minSdk 23, targetSdk 34), Android 7+/14
 - INSTALADOR-ANDROID14.html         guía visual: ábrela en el móvil
 - INSTALADOR-ANDROID14.md           instrucciones completas
 - instalar-android14.sh / .bat      instalador por ADB (Linux/macOS/Termux y Windows)

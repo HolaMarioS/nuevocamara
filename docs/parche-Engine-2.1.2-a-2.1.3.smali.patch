@@ -1,0 +1,81 @@
+--- dec6_backup/smali/com/mym/control/Engine.smali	2026-12-30 16:03:31.478665112 -0500
++++ dec6/smali/com/mym/control/Engine.smali	2026-12-30 16:03:31.502665112 -0500
+@@ -209,6 +209,8 @@
+ 
+ .field private static volatile videoIdleStopAt:J
+ 
++.field private static final localVideoAlwaysOn:Z
++
+ .field private static final videoLock:Ljava/lang/Object;
+ 
+ .field private static final videoTokens:Ljava/util/HashSet;
+@@ -534,6 +536,11 @@
+     .line 177
+     sput-object v0, Lcom/mym/control/Engine;->pendingScanUid:Ljava/lang/String;
+ 
++    .line 158
++    const/4 v1, 0x1
++
++    sput-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
+     return-void
+ .end method
+ 
+@@ -1421,7 +1428,9 @@
+     :try_start_9
+     monitor-exit p1
+ 
+-    if-nez v1, :cond_b
++    sget-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v1, :cond_b
+ 
+     .line 644
+     new-instance p1, Ljava/lang/Thread;
+@@ -5957,6 +5966,10 @@
+ 
+     if-eqz v6, :cond_2
+ 
++    sget-boolean v6, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-nez v6, :cond_2
++
+     if-eqz v9, :cond_2
+ 
+     sget-wide v10, Lcom/mym/control/Engine;->videoIdleStopAt:J
+@@ -5994,7 +6007,9 @@
+ 
+     if-nez v6, :cond_3
+ 
+-    if-nez v9, :cond_3
++    sget-boolean v6, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v6, :cond_3
+ 
+     if-eqz v5, :cond_3
+ 
+@@ -8140,6 +8155,13 @@
+ .method private final stopVideoInternal(Ljava/lang/String;)V
+     .locals 11
+ 
++    sget-boolean v0, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-eqz v0, :cond_local_continue
++
++    return-void
++
++    :cond_local_continue
+     .line 973
+     sget-object v0, Lcom/mym/control/Engine;->videoLock:Ljava/lang/Object;
+ 
+@@ -15447,6 +15469,10 @@
+ 
+     if-eqz p1, :cond_0
+ 
++    sget-boolean v1, Lcom/mym/control/Engine;->localVideoAlwaysOn:Z
++
++    if-nez v1, :cond_0
++
+     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+ 
+     move-result-wide v1
